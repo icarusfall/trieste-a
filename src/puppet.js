@@ -45,6 +45,10 @@ export function def(kind) {
 }
 function make(kind, o = {}) {
   const d = o.def ? D({ ...def(kind), ...o.def }) : def(kind); const r = new Rig(d, kind); r.t = 3; r.phase = 0;
+  if (o.mode === 'sit' && ['woman', 'lady', 'nun', 'priest'].includes(d.build)) { // a skirt that sits down: lap, then drape
+    r.hipMesh.visible = false; const w = d.build === 'woman' ? 1.12 : 1; r.body.add(P().sph(d.bottom, 0.23, 0, 0.02, 0.0, 1.05 * w, 0.8, 1).sph(d.bottom, 0.22, 0, 0.0, 0.24, 1.15 * w, 0.62, 1.35).lathe(d.bottom, [[0.0, 0.06], [0.2 * w, 0.02], [0.24 * w, -0.2], [0.28 * w, -0.44], [0, -0.44]], 12).mesh());
+    const g = r.body.children[r.body.children.length - 1]; g.geometry = g.geometry.clone(); const p = g.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.15) p.setZ(i, p.getZ(i) + 0.4);
+  }
   if (d.props && !o.bare) d.props(r); if (o.props) o.props(r); if (o.hat !== undefined) r.setHat(o.hat ? makeHat(o.hat, d.hatCol, d.hatBand) : null);
   return r;
 }

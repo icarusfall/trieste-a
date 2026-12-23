@@ -1,9 +1,11 @@
 // Conversation runner: walks the script nodes, renders each line through Neda's partial understanding,
 // lets the wind steal words, and offers "what does that mean?" when a friendly speaker loses her.
-import { NODES } from './story.js';
+import { NODES, nameOf } from './story.js';
 import { NAMES } from './gossip.js';
 import { clamp } from './util.js';
+import { GUESS } from './language.js';
 
+const lower = (s) => s.replace(/^A /, 'the ');
 export class Dialogue {
   constructor(G) { this.G = G; this.active = false; this.stack = []; this.ctx = {}; this.node = null; this.lastFrac = 1; this.unknown = []; this.asked = 0; this.view = null; this.cool = 0; }
   start(node, ctx = {}) {
@@ -36,10 +38,10 @@ export class Dialogue {
     const G = this.G; let v;
     if (st.s && st.s !== 'neda') {
       const text = st.t.replace('{price}', G.price() + ' corone');
-      const blow = G.blowProb(); const r = G.lex.render(st.l, text, blow); G.lex.expose(r); G.flushWords();
+      const blow = G.blowProb(); G.lex.src = NAMES[st.s] || null; const r = G.lex.render(st.l, text, blow); G.lex.expose(r); G.lex.src = null; G.flushWords();
       this.lastFrac = r.blown.size ? Math.min(r.frac, 0.5) : r.frac; this.lastSpeaker = st.s;
       for (const k of r.unknown) if (!this.unknown.includes(k)) this.unknown.push(k);
-      v = { kind: 'line', who: NAMES[st.s] || st.s, id: st.s, html: r.html, lang: st.l, blown: r.blown.size > 0, st };
+      v = { kind: 'line', who: nameOf(G, st.s) || st.s, id: st.s, html: r.html, lang: st.l, pct: G.lex.percent(st.l), blown: r.blown.size > 0, st };
       const npc = G.people.by[st.s]; const plain = G.lex.plain(text); const dur = clamp(plain.length * 0.055, 1.2, 6);
       if (npc) npc.rig.talk = dur; G.audio.speak(st.s, plain, st.l);
       if (r.blown.size && !G.S.flags.blowHint) { G.S.flags.blowHint = true; G.toast('The wind took some of that. Press <b>R</b> to ask again — better still, wait for the gust to pass.', 7); }
@@ -50,11 +52,12 @@ export class Dialogue {
     this.view = v; this.cool = 0.25; G.ui.dialogue(v);
   }
   showChoices(st, fr) {
-    const G = this.G; const opts = st.ch.filter((c) => !c.if || c.if(G, this.ctx)).map((c) => ({ c, label: typeof c.t === 'function' ? c.t(G, this.ctx) : c.t }));
+    const G = this.G; // guess: an option that only makes sense while she has the word wrong; word: one that needs the word
+    const opts = st.ch.filter((c) => (!c.if || c.if(G, this.ctx)) && (!c.guess || (G.lex.guesses && G.lex.words.get(c.guess) && !G.lex.knows(c.guess))) && (!c.word || G.lex.knows(c.word))).map((c) => ({ c, label: typeof c.t === 'function' ? c.t(G, this.ctx) : c.t }));
     // offer to ask about a word if the last speaker is someone who would bother to explain
     const sp = this.lastSpeaker; const friendly = sp && sp !== 'police' && (G.gossip.att[sp] ?? 0) >= -1;
-    const unk = this.unknown.filter((k) => !G.lex.knows(k));
-    if (friendly && unk.length && this.asked < 3) { const w = G.lex.words.get(unk[0]); if (w) opts.push({ ask: unk[0], label: `«${w.o}»…? Ask ${NAMES[sp]} what that means.` }); }
+    const unk = this.unknown.filter((k) => !G.lex.knows(k)).sort((a, b) => (GUESS[b] ? 1 : 0) - (GUESS[a] ? 1 : 0)); // the words she has wrong first
+    if (friendly && unk.length && this.asked < 3) { const w = G.lex.words.get(unk[0]); if (w) opts.push({ ask: unk[0], label: `«${w.o}»…? Ask ${lower(nameOf(G, sp))} what that means.` }); }
     if (!opts.length) { this.next(); return; }
     this.view = { kind: 'choice', opts, st, fr }; this.cool = 0.3; G.ui.dialogue(this.view);
   }
@@ -62,8 +65,8 @@ export class Dialogue {
     const v = this.view; if (!v || v.kind !== 'choice' || this.cool > 0) return; const o = v.opts[i]; if (!o) return; const G = this.G;
     G.audio.sfx('tick');
     if (o.ask) {
-      const w = G.lex.words.get(o.ask); this.asked++; G.lex.learn(o.ask); G.flushWords(); v.fr.i--; // show the menu again afterwards
-      this.stack.push({ steps: [{ n: `${NAMES[this.lastSpeaker]} acts it out, with feeling. «${w.o}»: ${w.g}.` }], i: 0 }); this.next(); return;
+      const w = G.lex.words.get(o.ask); this.asked++; G.lex.src = NAMES[this.lastSpeaker] || null; G.lex.learn(o.ask); G.lex.src = null; G.flushWords(); v.fr.i--; // show the menu again afterwards
+      this.stack.push({ steps: [{ n: `${nameOf(G, this.lastSpeaker)} acts it out, with feeling. «${w.o}»: ${w.g}.` }], i: 0 }); this.next(); return;
     }
     const c = o.c; if (c.do) c.do(G, this.ctx);
     const steps = []; if (c.say) steps.push({ s: 'neda', plain: c.say }); if (c.steps) steps.push(...c.steps);

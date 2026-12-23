@@ -2,10 +2,12 @@
 // th: Neda's thoughts — [confused variant, clear variant] picks by how much of the last line she followed.
 // n: narration. ch: choices. do: effects. if/go: flow.
 import { TOPICS, CONFRONT, NAMES } from './gossip.js';
+import { POI } from './city.js';
 
 const J = 'joyce', S = 'svevo', Z = 'zanetti', P = 'police', D = 'docker', M = 'marija', T = 'tonin', I = 'isabel';
 const L = (s, l, t) => ({ s, l, t });
 const f = (G) => G.S.flags;
+const teach = (...ks) => (G) => { ks.forEach((k) => G.lex.learn(k)); G.flushWords(); };
 
 export const NODES = {
   // ------------------------------------------------------------------ Joyce
@@ -21,7 +23,10 @@ export const NODES = {
     ] },
     L(J, 'it', '[L\'ho]{I have} impegnata{pawned}. Ieri{yesterday}. Forse{perhaps}. [Con dentro]{with inside it} [il mio]{+my} capitolo{chapter}!'),
     { th: ['“Impegnata.” Engaged? His typewriter is engaged to be married?', 'Pawned. Again. With the chapter still in the roller.'] },
-    { ch: [{ t: 'Pawned where?', say: 'Dove?' }, { t: 'Say nothing. Look at him the way my mother would.' }] },
+    { ch: [
+      { t: '“Congratulations! Who is the lucky machine?”', guess: 'it:impegnata', say: 'Auguri! Bella sposa?', steps: [L(J, 'it', 'Sposa{bride}?! No{+no}: impegnata{pawned}! [Al Monte]{at the pawnshop}! [Per soldi]{for money}!'), { do: teach('it:impegnata') }, { n: 'He writes “the betrothed machine” on his cuff. The cuff is already full.' }] },
+      { t: 'Pawned where?', say: 'Dove?', word: 'it:impegnata' }, { t: 'Where?', say: 'Dove?', if: (G) => !G.lex.knows('it:impegnata') }, { t: 'Say nothing. Look at him the way my mother would.' },
+    ] },
     L(J, 'it', '[Non ricordo]{I do not remember}. [C\'era]{there was} vento{+wind}. [C\'era]{there was} vino{wine}.'),
     L(J, 'en', 'Listen{+listen}. [I will tell you]{I will tell you} exactly{exactly} [what happened]{what happened}. Exactly{exactly}.'),
     { th: 'When Professor Joyce says “exactly”, people fetch a chair. There are no chairs to spare. The café is not finished.' },
@@ -46,6 +51,7 @@ export const NODES = {
     L(J, 'it', '[Ancora niente]{still nothing}? Compongo{I am composing} [a memoria]{from memory}. [C\'è corrente]{there is a draught}, [là dentro]{in there}.'),
     { th: ['Something about his memory. And a draught.', 'He is composing in his head. He says it is draughty in there.'] },
     { ch: [
+      { t: 'Ask to hear the small drum he is playing.', guess: 'it:compongo', say: 'Il tamburo? Per favore.', steps: [{ n: 'Professor Joyce considers this. Then he drums on the marble with two teaspoons, rather well. The plasterers join in on a bucket.' }, L(J, 'it', 'Tamburo{drum}! Compongo{I am composing}, Neda. Scrivo{I write}! [Ma questo]{but this} [lo tengo]{I am keeping}.'), { do: teach('it:compongo') }] },
       { t: 'Ask for an English lesson while I am here.', if: (G) => (f(G).lessons || 0) < 3, go: 'joyce_lesson' },
       { t: 'Go.' },
     ] },
@@ -82,6 +88,10 @@ export const NODES = {
     ] },
     L(D, 'sl', 'Ampak{but}… [eno uslugo]{one favour} [mi narediš]{you do for me}, [in listek]{and the slip of paper} [v klobuku]{in the hat} [je tvoj]{is yours}.'),
     L(D, 'sl', 'Vidiš{you see} krušarico{?the bread-woman}? Marijo{Marija}? [Že eno leto]{for one summer now|for a year now} [ji hočem]{I have wanted} [nekaj reči]{to say something to her}.'),
+    { ch: [
+      { t: 'Look about for a pear tree.', guess: 'sl:krušarico', steps: [{ n: 'There is no pear tree on the quay. Jože looks where I am looking. We both look for some time.' }, L(D, 'sl', '[Ne hruška]{not a pear}! Krušarica{the bread-woman}. Kruh{bread}. [Na glavi]{on her head}!'), { do: teach('sl:krušarico') }, { th: 'Hruška, pear. Kruh, bread. So: a woman with bread on her head, not a tree with a woman in it.' }] },
+      { t: 'Nod.' },
+    ] },
     L(D, 'sl', '[Povej ji]{tell her}: «[Jože čaka]{Jože waits} [pri Rdečem mostu]{at the Red Bridge} [ob šestih]{at six}.» [Nič več]{nothing more}!'),
     { th: 'Twenty stone of docker, afraid of a woman with a basket of bread on her head.' },
     { do: (G) => { f(G).dockerMet = true; f(G).msg = 'carry'; } },
@@ -166,6 +176,7 @@ export const NODES = {
   svevo_hub: [
     { if: (G) => f(G).book === 2, go: 'svevo_report' },
     { ch: [
+      { t: 'Ask him how one writes a cabbage.', guess: 'it:un capolavoro', say: 'Come si scrive… un cavolo?', steps: [L(S, 'it', '[Un cavolo]{a cabbage}? Capolavoro{a masterpiece}! …[Ma sì]{but yes}. [Ho scritto]{I have written} [un cavolo]{a cabbage}. [Lo dicono tutti]{everybody says so}.'), { do: (G) => { teach('it:un capolavoro')(G); G.gossip.att.svevo += 1; } }, { n: 'He laughs until he has to light the last cigarette again.' }] },
       { t: 'Professor Joyce\'s typewriter is in pawn.', if: (G) => !f(G).book, say: 'La macchina del professore… Zanetti.', go: 'svevo_book' },
       { t: 'Take the cigarette out of his hand. He did say it was the last.', if: (G) => (f(G).cigs || 0) < 3, go: 'svevo_cig' },
       { t: 'Ask him for a German word or three.', if: (G) => (f(G).german || 0) < 2, say: 'Tedesco? Per favore.', go: 'svevo_german' },
@@ -228,6 +239,7 @@ export const NODES = {
     { if: (G) => G.gossip.fear() === 2 && !f(G).zFear2, steps: [{ do: (G) => { f(G).zFear2 = true; } }, L(Z, 'tr', '[Ciacole]{gossip}. [Mi no credo]{I do not believe} [ale ciacole]{in gossip}. …[Vinti corone]{twenty crowns}. [No]{+no}: [vinti e basta]{twenty and that is that}. [Portila via ogi]{take it away today}.')] },
     { if: (G) => G.gossip.fear() === 1 && !f(G).zFear1, steps: [{ do: (G) => { f(G).zFear1 = true; } }, L(Z, 'tr', '[Sfiga]{bad luck}? [Una machina]{a machine}? …[Trentadò]{thirty-two}. [Prezo de amicizia]{a friend\'s price}.')] },
     { ch: [
+      { t: 'Say yes please to the chocolates.', guess: 'it:ale ciacole', say: 'Cioccolata? Sì, grazie!', steps: [L(Z, 'tr', 'Ciocolata{chocolate}?! Ciacole{gossip}! [Bla bla bla]{+blah blah blah}! [Questo xe un monte]{this is a pawnshop}, [no una pasticeria]{not a cake shop}!'), { do: teach('it:ale ciacole', 'it:ciacole') }, { th: 'Ciacole: gossip. It is free, it is everywhere, and it is bad for the teeth.' }] },
       { t: 'Show him the pawn ticket.', if: (G) => f(G).ticket && !f(G).priceTold, go: 'zanetti_ticket' },
       { t: (G) => 'Pay the ' + G.price() + ' crowns.', if: (G) => f(G).ticket && f(G).priceTold && G.knowsPrice() && G.S.money >= G.price(), go: 'zanetti_pay' },
       { t: 'Pay the four crowns.', if: (G) => f(G).ticket && f(G).priceTold && !G.knowsPrice() && G.S.money >= 4, go: 'zanetti_four' },
@@ -305,6 +317,7 @@ export const NODES = {
   ],
   police_choice: [
     { ch: [
+      { t: '“Out-wise? Yes. Very.” Tap the side of my head.', guess: 'de:ausweis', say: 'Da! Mnogu pametna!', steps: [L(P, 'de', '[Sie ist schlau]{she is clever}, [sagt sie]{she says}. [Eine Agentin]{an agent}!'), { n: 'He takes a small grey booklet from his own breast pocket and holds it a hand\'s breadth from my nose. There is a photograph in it. It is of him, being suspicious of the photographer.' }, L(P, 'de', 'Aus-weis{papers}!'), { do: (G) => { teach('de:ausweis')(G); G.gossip.seed('police', 'spy', 1, 'you', G.S.t, G.placeName(G.player.x, G.player.z)); } }, { th: 'Ausweis: papers. I have just told the Imperial and Royal Police that I am cunning.' }, { go: 'police_choice' }] },
       { t: 'Show him the pawn ticket.', if: (G) => f(G).ticket, steps: [L(P, 'de', '[Was ist das]{what is that}? [Ein Pfandschein]{a pawn ticket}… Schreibmaschine{typewriter}… Joyce. [Der Ire]{the Irishman}!'), L(P, 'de', 'Schreibmaschine{typewriter}. [Nicht]{not} Höllenmaschine{infernal machine}. Hm. [Schade]{a pity}. Weitergehen{move along}!'), { do: (G) => { f(G).policeClear = true; G.gossip.held.police.errand = 1; G.lex.learn('de:schreibmaschine'); } }, { th: 'He looks disappointed. I think he has been waiting his whole career for a bomb.' }] },
       { t: '“Schülerin. Herr Joyce. Berlitz.”', if: (G) => G.lex.knows('de:ausweis'), steps: [L(P, 'de', 'Berlitz! [Ich lerne dort]{I am learning there} Italienisch{Italian}! [Dritte Lektion]{third lesson}!'), L(P, 'it', 'Buon… giorno{+good day}. Io{+I}… sono{am}… [una guardia]{a policeman}.'), { do: (G) => { f(G).policeClear = true; G.gossip.att.police += 2; G.gossip.held.police.errand = Math.min(G.gossip.held.police.errand || 0, 1); } }, { th: 'The Empire is learning Italian. It has reached lesson three.' }] },
       { t: 'Show him a page of the Professor\'s chapter.', if: (G) => f(G).machine === 'typewriter', steps: [L(P, 'de', '[Das ist]{that is} [kein Deutsch]{not German}. [Das ist]{that is} [auch kein Englisch]{not English either}. [Das ist ein Code]{that is a code}!'), { do: (G) => { G.gossip.seed('police', 'spy', 2, 'you', G.S.t, G.placeName(G.player.x, G.player.z)); f(G).policeSus = true; } }, { th: 'Professor Joyce will be pleased. He has always wanted a serious reader.' }] },
@@ -325,6 +338,7 @@ export const NODES = {
     { do: (G) => { G.audio.sfx('clack'); setTimeout(() => G.audio.sfx('ding'), 500); G.gossip.markReturned('police', 'errand'); } },
     { th: 'He has arrested a typewriter.' },
     { ch: [
+      { t: '“Yes! Holy machine!” Cross myself.', guess: 'de:die höllenmaschine', say: 'Da, da! Sveta mašina!', steps: [{ n: 'He takes off his helmet. Then he remembers the word he actually said, and puts it on again, faster.' }, L(P, 'de', '[Heilig]{holy}?! HÖLLEN-maschine{infernal machine}! Bumm{+boom}!'), { do: (G) => { teach('de:die höllenmaschine', 'de:höllenmaschine')(G); G.losePages(1, false); f(G).policeClear = true; G.gossip.held.police.errand = 2; } }, L(P, 'de', '[Ein Blatt]{one sheet} [als Beweis]{as evidence}. Weitergehen{move along}!'), { th: '“Boom” is the same in every language. One page of the chapter has gone to Vienna, as a hymn.' }] },
       { t: '“Schreibmaschine! Nicht Höllenmaschine!”', if: (G) => G.lex.knows('de:schreibmaschine') && G.lex.knows('de:höllenmaschine'), steps: [L(P, 'de', 'Schreib…maschine{typewriter}. [Aha]. [Für Buchstaben]{for letters}.'), L(P, 'de', '[Das Protokoll]{the report} [wird berichtigt]{will be corrected}. [In dreifacher Ausfertigung]{in triplicate}. Weitergehen{move along}!'), { do: (G) => { f(G).policeClear = true; G.gossip.held.police.errand = 1; } }, { th: 'I have corrected the Imperial and Royal Police in their own language. I shall have to sit down.' }] },
       { t: 'Press a key, to show him it is only a typewriter.', steps: [{ n: 'I type the only thing I can spell: N E D A. He reads the page above it, over my shoulder, moving his lips.' }, L(P, 'de', '[Das ist]{that is} [kein Deutsch]{not German}. [Das ist]{that is} [auch kein Englisch]{not English either}.'), L(P, 'de', '[Zwei Blätter]{two sheets} [als Beweis]{as evidence}. Weitergehen{move along}!'), { do: (G) => { G.losePages(2, false); f(G).policeClear = true; G.gossip.held.police.errand = 2; } }, { th: 'Two pages of the chapter are now evidence. Somewhere in Vienna a clerk is going to have a very strange afternoon.' }] },
       { t: 'Show him the pawn ticket.', if: (G) => f(G).ticket, steps: [L(P, 'de', '[Ein Pfandschein]{a pawn ticket}. Schreibmaschine{typewriter}. [Ordnungsgemäß]{all in order}. [Schade]{a pity}. Weitergehen{move along}!'), { do: (G) => { f(G).policeClear = true; G.gossip.held.police.errand = 1; G.lex.learn('de:schreibmaschine'); } }] },
@@ -337,7 +351,7 @@ export const NODES = {
     { ch: [
       { t: 'Sell him the truth: Joyce pawned his typewriter.', if: (G) => !f(G).soldTruth, say: 'Il professore… la macchina… Zanetti.', steps: [{ do: (G) => { f(G).soldTruth = true; G.pay(1); } }, L(T, 'tr', 'Vecia{old news}! [Lo sa tuti]{everybody knows it}. [Una corona]{one crown}, [per la fadiga]{for the effort}.')] },
       { t: 'Sell him a lie: the typewriter is cursed.', if: (G) => f(G).zMet && !G.gossip.stage('tonin', 'curse'), say: 'La macchina è… maledetta.', steps: [{ do: (G) => { G.gossip.seed('tonin', 'curse', 1, 'you', G.S.t, G.placeName(G.player.x, G.player.z)); f(G).lied = true; G.pay(3); } }, L(T, 'tr', 'Maledeta{cursed}?! [Tre corone]{three crowns}! [Questa la va in prima pagina]{this goes on the front page}!'), { th: 'It came out of my mouth before I had finished thinking it. He is already running.' }] },
-      { t: 'Buy a newspaper. (1 crown)', if: (G) => G.S.money >= 1 && !G.has('news'), steps: [{ do: (G) => { G.pay(-1); G.addItem('news'); } }, L(T, 'tr', '«Il Piccolo»! [Tuto vero]{all true}, [quasi]{nearly}!')] },
+      { t: 'Buy a newspaper. (1 crown)', if: (G) => G.S.money >= 1 && !G.has('news'), steps: [{ do: (G) => { G.pay(-1); G.addItem('news'); G.readNews(); } }, L(T, 'tr', '«Il Piccolo»! [Tuto vero]{all true}, [quasi]{nearly}!')] },
       { t: 'What are people saying about me?', go: 'ask_gossip' },
       { t: 'Go.' },
     ] },
@@ -365,8 +379,12 @@ export const NODES = {
     L(I, 'en', 'Haunt{haunt} [a tradesman]{a tradesman}? [I am]{+I am} [a Lady]{a Lady}. …What{+what} [would you]{would you} pay{pay}?'),
     L(I, 'en', '[Bring me]{bring me} something{something} [to burn]{to burn}. [A manuscript]{a manuscript}. [An indecent one]{an indecent one}, [for preference]{for preference}.'),
     { th: ['She wants something. To… burn? A manu-script. I know one manuscript in all Trieste.', 'She wants a manuscript to burn. An indecent one. I know exactly one manuscript in Trieste, and I am told it is very indecent.'] },
+    { go: 'isabel_offer' },
+  ],
+  isabel_offer: [
     { ch: [
       { t: 'Promise her the Professor\'s chapter.', say: 'Yes. Manuscript. Joyce.', steps: [L(I, 'en', '[An Irishman]{an Irishman}. [It will]{it will} [burn beautifully]{burn beautifully}. [Very well]{very well}.'), { do: (G) => { f(G).deal = 'chapter'; G.isabelToPawn(); G.autosave(); } }, { th: 'I have just sold a chapter I do not own to a woman who is not alive. Father would say I am settling in.' }] },
+      { t: 'An innocent one? Offer my English exercise book.', guess: 'en:an indecent one', say: 'Innocent! Very innocent!', steps: [{ do: (G) => G.burnFx() }, L(I, 'en', '«[The cat]{+the cat} is{+is} [on the table]{on the table}.» …Innocent{innocent}, [I grant you]{I grant you}. [I said]{I said} INDECENT{indecent}, child{child}.'), { do: teach('en:an indecent one') }, { n: 'Three weeks of homework go up in one small, well-behaved flame.' }, { go: 'isabel_offer' }] },
       { t: 'Offer today\'s newspaper instead.', if: (G) => G.has('news'), steps: [{ do: (G) => { G.dropItem('news'); G.burnFx(); f(G).newsBurned = true; } }, L(I, 'en', 'Journalism{journalism}. [It burns]{it burns} [too quickly]{too quickly}. [A beginning]{a beginning}. [Now]{+now}, [the manuscript]{the manuscript}.')] },
       { t: 'No. Not that.', steps: [L(I, 'en', '[Then]{then} [good morning]{+good morning}.')] },
     ] },
@@ -450,6 +468,7 @@ export function objective(G) {
   if (!F.briefed) return 'Hear the Professor out.';
   if (S.carry === 'typewriter') return 'Carry the typewriter to Professor Joyce at the Caffè San Marco. Brace in the gusts. Keep the pages. (' + S.pages + '/7)';
   if (F.machine === 'typewriter') return 'The typewriter is where you left it. Pick it up and get it to the Caffè San Marco.';
+  if (F.machine === 'sewing' && !F.sewingDelivered && S.carry !== 'sewing') return 'The machine is where you left it. Pick it up and get it to the Caffè San Marco.';
   if (S.carry === 'sewing') return 'Carry the machine to Professor Joyce at the Caffè San Marco.';
   if (F.sewingDelivered && F.machine === 'sewing') return 'That was a sewing machine. Go back to Zanetti for the one that writes.';
   if (F.deal && !F.haunted) return 'Lady Burton is on her way to the pawnshop. Be there when she arrives.';
@@ -460,5 +479,47 @@ export function objective(G) {
   else if (F.ticket) parts.push(G.knowsPrice() ? 'Zanetti wants ' + G.price() + ' crowns. You have ' + S.money + '.' : 'Zanetti wants four crowns. (That is what it sounded like.)');
   if (F.zMet) parts.push('Or make him want to be rid of it: he believes only what he hears around town.');
   return parts.join(' ');
+}
+
+/** What Neda calls people before she knows who they are. */
+const STRANGER = { docker: ['dockerMet', 'A mountain in a cap'], marija: ['marijaMet', 'A woman with bread on her head'], police: ['policeMet', 'A policeman with a moustache'], isabel: ['isabelMet', 'A lady in black'], zanetti: ['zMet', 'A very small pawnbroker'] };
+export function nameOf(G, id) { const k = STRANGER[id]; return k && !G.S.flags[k[0]] ? k[1] : NAMES[id]; }
+
+const WHERE = {
+  joyce: 'thin man, round glasses, white shoes — inside the unfinished Caffè San Marco', docker: 'enormous docker, a tiny straw hat on top of his cap — canal quay, by the red bridge', marija: 'headscarf, basket of rolls on her head — she walks her round',
+  svevo: 'stout gentleman, always on his last cigarette — he walks his round', zanetti: 'under three brass balls, in the Old Town near the arch', tonin: 'the newsboy — he is never in one place',
+};
+/** Where the wayfinder points: the next useful step, mirroring objective(). {id, x, z, name, look, h, near} */
+export function wayTarget(G) {
+  const S = G.S, F = S.flags;
+  const who = (id, look) => { const n = G.npc(id); return { id, x: n.x, z: n.z, name: nameOf(G, id), look: look || WHERE[id], h: 2.7 }; };
+  const spot = (id, x, z, name, look, h = 2.2, near = 1.8) => ({ id, x, z, name, look, h, near });
+  const pawn = (look) => spot('pawn', POI.pawn.x, POI.pawn.z, 'Zanetti\'s pawnshop', (G.npc('zanetti').inBooth ? '' : 'He is out for coffee and will be back — ') + (look || WHERE.zanetti), 4.4, 3.4);
+  const prop = (k, name) => { const q = S.props[k]; return q ? spot('prop_' + k, q.x, q.z, name, 'where I put it down', 1.6) : null; };
+  if (!F.briefed) return who('joyce');
+  if (S.carry === 'typewriter' || S.carry === 'sewing') return who('joyce', 'bring him the machine — inside the Caffè San Marco');
+  if (F.machine === 'typewriter') return prop('typewriter', 'The typewriter') || who('joyce');
+  if (F.machine === 'sewing') return F.sewingDelivered ? pawn('ask for the one that writes') : prop('sewing', 'The machine') || who('joyce');
+  if (S.carry === 'crate') return spot('stalls', -60, -129.4, 'The market stalls', 'put the oranges down here, dry — far side of the canal', 2.6, 4);
+  if (F.deal && !F.haunted) return pawn('Lady Burton is expected');
+  const fear = G.gossip.fear();
+  if (F.zMet && (F.haunted || fear >= 3)) return pawn('he has heard enough to give it away');
+  if (!F.ticket) {
+    if (F.zMet && fear === 2 && S.money >= 20) return pawn('frightened enough to take twenty, no ticket');
+    if (F.dockerMet && F.msg === 'carry') return who('marija', 'give her Jože\'s message — headscarf, basket of rolls on her head');
+    return who('docker', F.dockerMet ? 'he owes me a pawn ticket — canal quay, by the red bridge' : null);
+  }
+  if (!F.zMet || !F.priceTold) return pawn(F.zMet ? 'show him the ticket' : null);
+  if (S.money >= (G.knowsPrice() ? G.price() : 4)) return pawn('I can pay him');
+  // short of money: honest work first, then the other kind
+  if (!F.book) return who('svevo', 'he has money, and a novel nobody has read — stout, smoking');
+  if (F.book === 1) return who('joyce', 'show him Signor Schmitz\'s novel');
+  if (F.book === 2) return who('svevo', 'tell him what the Professor said');
+  if (F.crate === 1 && S.props.crate) return spot('prop_crate', S.props.crate.x, S.props.crate.z, 'A crate of oranges', 'five crowns if it crosses the bridge dry', 1.6);
+  if (!F.crate) return who('docker', 'he pays for carrying — canal quay, by the red bridge');
+  if ((F.cigs || 0) < 3) return who('svevo', 'he pays to have his last cigarette taken away');
+  if (!G.gossip.stage('marija', 'curse')) return who('marija', 'tell her something about that machine, and she will tell nobody');
+  if (!G.gossip.stage('tonin', 'curse')) return who('tonin', 'he pays for news, and is not particular — the newsboy');
+  return spot('arch', POI.arch.x, POI.arch.z, 'The Roman arch', 'somebody there might frighten a pawnbroker', 5, 4);
 }
 export { TOPICS, CONFRONT, NAMES };

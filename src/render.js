@@ -8,6 +8,9 @@ export const PAL = {
   brown: '#6a4630', darkBrown: '#3d2a20', navy: '#27384f', white: '#f7f2e4', black: '#231c19', skin: '#e8b592', skinDark: '#c98f6a',
 };
 
+// A wall turned away from the sun is simply in shade: without this it argues with its own shadow map in diagonal stripes.
+{ const k = 'lights_fragment_begin', a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap'; const s = THREE.ShaderChunk[k], n = s.indexOf(a), e = s.indexOf(': 1.0;', n) + 6; if (n > 0) THREE.ShaderChunk[k] = s.slice(0, e) + '\n if ( receiveShadow ) directLight.color *= smoothstep( 0.0, 0.08, dot( geometryNormal, directLight.direction ) );' + s.slice(e); }
+
 export const U = { time: { value: 0 }, wind: { value: 0.5 }, windDir: { value: new THREE.Vector2(-0.96, 0.29) } };
 
 let gradTex;
@@ -33,9 +36,27 @@ export function mat(color, o = {}) {
   if (o.emissiveMap) m.emissiveMap = o.emissiveMap;
   return m;
 }
-/** Make a material flutter in the wind. mode 0: free edge at uv.x=1 (flags); 1: free edge at uv.y=0 (hanging cloth). */
+/** Turn a one-sided sign plane into a board with a rim, lettered on both faces and readable from both. */
+export function board(g, thick = 0.12) {
+  const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, I = g.index, pos = [], nor = [], uv = [];
+  const n = [N.getX(0), N.getY(0), N.getZ(0)], tri = I ? [...I.array] : [...Array(P.count).keys()];
+  const v = (i, back, nn, u, w) => { pos.push(P.getX(i) - n[0] * back, P.getY(i) - n[1] * back, P.getZ(i) - n[2] * back); nor.push(...nn); uv.push(u, w); };
+  for (const i of tri) v(i, 0, n, T.getX(i), T.getY(i));
+  const m = n.map((k) => -k); for (let k = 0; k < tri.length; k += 3) for (const i of [tri[k], tri[k + 2], tri[k + 1]]) v(i, thick, m, 1 - T.getX(i), T.getY(i));
+  const at = (a, b) => { for (let i = 0; i < P.count; i++) if (Math.abs(T.getX(i) - a) < 1e-3 && Math.abs(T.getY(i) - b) < 1e-3) return i; return 0; };
+  const c = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+  for (let k = 0; k < 4; k++) { // the rim takes the ink of the painted border
+    const a = c[k], b = c[(k + 1) % 4], e = [P.getX(b) - P.getX(a), P.getY(b) - P.getY(a), P.getZ(b) - P.getZ(a)], r = [e[1] * n[2] - e[2] * n[1], e[2] * n[0] - e[0] * n[2], e[0] * n[1] - e[1] * n[0]], l = Math.hypot(...r) || 1, o = r.map((q) => q / l);
+    for (const [i, d] of [[a, 0], [a, thick], [b, thick], [a, 0], [b, thick], [b, 0]]) v(i, d, o, 0.004, 0.02);
+  }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return out;
+}
+/** Make a material flutter in the wind. mode 0: free edge at uv.x=1 (flags); 1: free edge at uv.y=0 (hanging cloth).
+ *  Lettered cloth reads the right way round from behind too. */
 export function flutter(m, amp = 0.35, freq = 7, mode = 0) {
+  const read = !!m.map?.userData.board;
   m.onBeforeCompile = (sh) => {
+    if (read) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, gl_FrontFacing ? vMapUv : vec2(1.0 - vMapUv.x, vMapUv.y));');
     sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; sh.uniforms.uAmp = { value: amp }; sh.uniforms.uFreq = { value: freq }; // values, not constants: all cloth shares one program
     sh.vertexShader = 'uniform float uTime, uWind, uAmp, uFreq;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
@@ -43,7 +64,7 @@ export function flutter(m, amp = 0.35, freq = 7, mode = 0) {
        float ph = position.x*1.7 + position.y*1.3 + position.z*1.1;
        transformed += normal * (sin(ph*2.0 - uTime*uFreq) + 0.5*sin(ph*4.3 - uTime*uFreq*1.7)) * uAmp * fw * (0.25 + uWind);`);
   };
-  m.customProgramCacheKey = () => 'fl' + mode;
+  m.customProgramCacheKey = () => 'fl' + mode + (read ? 'r' : '');
   m.side = THREE.DoubleSide;
   return m;
 }
@@ -95,7 +116,7 @@ export class Renderer {
     this.sunDir = new THREE.Vector3(0.45, 0.72, 0.52).normalize();
     const s = this.sun.shadow; s.mapSize.set(2048, 2048);
     const c = s.camera; c.left = -70; c.right = 70; c.top = 70; c.bottom = -70; c.near = 1; c.far = 260;
-    s.bias = -0.0006; s.normalBias = 0.05;
+    s.bias = -0.0008; s.normalBias = 0.07;
     this.sun.castShadow = true;
     this.scene.add(this.hemi, this.sun, this.sun.target);
   }

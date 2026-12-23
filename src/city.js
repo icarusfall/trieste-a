@@ -2,7 +2,7 @@
 // a Caffè San Marco that will not open for another two years. Geometry is generated and merged by material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mat, flutter, PAL, U } from './render.js';
+import { mat, flutter, board, PAL, U } from './render.js';
 import * as TX from './textures.js';
 import { mulberry32, clamp, smooth, lerp } from './util.js';
 import { dress } from './dress.js';
@@ -85,6 +85,7 @@ export class City {
     this.rng = mulberry32(1912);
   }
   add(material, geo) {
+    if (material.map?.userData.board) geo = board(geo);
     let b = this.batches.get(material);
     if (!b) this.batches.set(material, (b = []));
     b.push(geo.index ? geo.toNonIndexed() : geo);
@@ -153,7 +154,7 @@ export class City {
     this.ground(P.slabs, -20, 8, -142, -100, 7, 0.03); // Sant'Antonio
     this.ground(P.slabs, 28, 56, 91, 116, 5, 0.03, 2); // arch square
     // quay walls
-    const s = this.M.stone;
+    const s = mat(PAL.stone, { side: THREE.DoubleSide }); // seen from the water and from the far bank
     this.wall(s, SEA_X, -198, SEA_X, 182, -3, 0, 60); this.wall(s, -200, 8, SEA_X, 8, -3, 0, 14); this.wall(s, SEA_X, -8, -200, -8, -3, 0, 14); this.wall(s, -200, -8, -200, 8, -3, 0, 3);
     this.wall(s, SEA_X, -110, -20, -110, -3, 0, 15); this.wall(s, -20, -128, SEA_X, -128, -3, 0, 15); this.wall(s, -20, -110, -20, -128, -3, 0, 3);
   }
@@ -263,7 +264,7 @@ export class City {
     this.box(M.stone, 4.5, 15.2, -122, 7.4, 1.6, 25);
     { // pediment
       const g = new THREE.BufferGeometry(); const a = [0.8, 16, -134.5], b = [0.8, 16, -109.5], c = [0.8, 20.2, -122], a2 = [8, 16, -134.5], b2 = [8, 16, -109.5], c2 = [8, 20.2, -122];
-      const P = [...b, ...a, ...c, ...a, ...a2, ...c2, ...a, ...c2, ...c, ...b2, ...b, ...c, ...b2, ...c, ...c2];
+      const P = [...a, ...b, ...c, ...a, ...c2, ...a2, ...a, ...c, ...c2, ...b2, ...c, ...b, ...b2, ...c2, ...c];
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((P.length / 3) * 2).fill(0), 2)); g.computeVertexNormals(); this.add(M.white, g);
     }
     for (let i = 0; i < 6; i++) { const z = -132 + i * 4; this.cyl(M.grey, 9.2, 20.2, z, 0.35, 0.2, 2.2, 6); const s = new THREE.SphereGeometry(0.34, 6, 5); s.translate(9.2, 21.6, z); this.add(M.grey, s); }
@@ -415,7 +416,7 @@ export class City {
     sg.setAttribute('position', new THREE.Float32BufferAttribute([-2.6, 1.8, 0, 2.6, 1.6, 0, 3.2, 7.6, 0, -2.6, 1.8, 0, 3.2, 7.6, 0, -1.6, 6.2, 0], 3));
     sg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); sg.computeVertexNormals();
     const sail = new THREE.Mesh(sg, mat(c1, { side: THREE.DoubleSide })); sail.position.set(0.4, 0, 0.12); g.add(sail);
-    const em = new THREE.Mesh(new THREE.CircleGeometry(0.9, 10), mat(c2, { side: THREE.DoubleSide })); em.position.set(0.9, 4.4, 0.16); g.add(em);
+    const em = new THREE.Mesh(new THREE.CircleGeometry(0.9, 10), mat(c2, { side: THREE.DoubleSide })); em.position.set(0.9, 4.4, 0.16); g.add(em); const eb = em.clone(); eb.position.z = 0.08; g.add(eb);
     g.position.set(x, -1.2, z); g.rotation.y = (r() - 0.5) * 0.3;
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     const ph = r() * 6;

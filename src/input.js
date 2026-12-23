@@ -2,11 +2,11 @@
 export const ACTIONS = [
   ['forward', 'Walk forward'], ['back', 'Walk back'], ['left', 'Walk left'], ['right', 'Walk right'],
   ['run', 'Hurry'], ['interact', 'Talk / use'], ['carry', 'Pick up / put down'], ['brace', 'Brace against the wind'],
-  ['camLeft', 'Turn camera left'], ['camRight', 'Turn camera right'], ['journal', 'Notebook'], ['pause', 'Pause menu'],
+  ['camLeft', 'Turn camera left'], ['camRight', 'Turn camera right'], ['journal', 'Notebook'], ['guide', 'Which way? (show / hide)'], ['pause', 'Pause menu'],
 ];
 export const DEFAULT_KEYS = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', interact: 'KeyE', carry: 'KeyF',
-  brace: 'Space', camLeft: 'ArrowLeft', camRight: 'ArrowRight', journal: 'Tab', pause: 'Escape',
+  brace: 'Space', camLeft: 'ArrowLeft', camRight: 'ArrowRight', journal: 'Tab', guide: 'KeyH', pause: 'Escape',
 };
 const LS = 'tt_keys_v1';
 

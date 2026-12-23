@@ -1,8 +1,8 @@
 // Frame-rate measurement on the real GPU at 1920x1080 (headed Chromium, ANGLE/D3D11 — not SwiftShader).
-// Usage: node tests/perf.mjs [uncapped]     (needs: node tools/serve.mjs 8123)
+// Usage: node tests/perf.mjs [uncapped] [way]     (needs: node tools/serve.mjs 8123)
 // Prints the WebGL renderer string with every figure. With "uncapped", vsync is off to show the headroom.
 import { chromium } from 'playwright';
-const uncapped = process.argv[2] === 'uncapped';
+const uncapped = process.argv.includes('uncapped'), way = process.argv.includes('way'); // way: with the wayfinder's trail out
 const args = ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu', '--window-position=-2400,-1400', '--window-size=1940,1180', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'];
 if (uncapped) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
 const browser = await chromium.launch({ headless: false, args });
@@ -22,7 +22,7 @@ report('title screen', await sample(3));
 await page.evaluate(async () => { const G = window.TT.G; G.newGame(); for (let i = 0; i < 40 && G.mode !== 'play'; i++) { if (G.ui.cardNext) G.ui.cardNext(); await new Promise((r) => setTimeout(r, 120)); } });
 const spots = [['Caffè San Marco (interior)', 124, -104, 2.6], ['Corso, looking west', 60, -47, -1.57], ['Piazza Grande, full gust', -50, 0, -1.57], ['Riva and Molo', -102, 4, 1.2], ['Ponte Rosso market', -50, -122, 0.5], ['Old Town, pawnshop alley', 20, 92, 2.4]];
 for (const [name, x, z, yaw] of spots) {
-  await page.evaluate(([x, z, yaw, gust]) => { const G = window.TT.G; G.player.x = x; G.player.z = z; G.player.yaw = yaw; G.cam.yaw = yaw; if (gust) { G.setAct(3); G.wind.blast(6); } }, [x, z, yaw, /gust/.test(name)]);
+  await page.evaluate(([x, z, yaw, gust, way]) => { const G = window.TT.G; G.player.x = x; G.player.z = z; G.player.yaw = yaw; G.cam.yaw = yaw; if (gust) { G.setAct(3); G.wind.blast(6); } if (way && !G.way.on) G.way.toggle(); }, [x, z, yaw, /gust/.test(name), way]);
   await page.waitForTimeout(1000); report(name, await sample(4));
 }
 await page.evaluate(() => { const G = window.TT.G; G.mode = 'page'; G.page.auto = true; G.page.start(); });

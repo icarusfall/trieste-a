@@ -1,6 +1,7 @@
 import { Game } from './game.js';
 import { input } from './input.js';
 import { Bot } from './bot.js';
+import { still, KINDS, mesh } from './puppet.js';
 
 async function boot() {
   const msg = document.getElementById('boot-msg');
@@ -10,7 +11,7 @@ async function boot() {
   input.init(document.getElementById('gl'));
   const q = new URLSearchParams(location.search);
   const T = window.TT = { ready: false, log: [], frames: [], fps: 0 };
-  const G = new Game(); T.G = G; T.renderer = G.R.info.renderer;
+  const G = new Game(); T.G = G; T.kit = { still, KINDS, mesh }; T.renderer = G.R.info.renderer;
   if (q.get('scale')) G.R.setScale(+q.get('scale'));
   let bot = null; if (q.get('bot')) { bot = new Bot(G, q.get('bot')); G.timeScale = +(q.get('speed') || 6); T.bot = bot; }
   G.R.warm({ x: -60, z: 0 });

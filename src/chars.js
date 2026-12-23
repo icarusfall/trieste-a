@@ -48,7 +48,7 @@ export function makeHat(kind, col = PAL.ink, band = PAL.vermilion) {
   else if (kind === 'sailor') { p.cyl(PAL.white, 0.2, 0.24, 0.06, 0, 0.08, 0, 14).cyl(PAL.navy, 0.2, 0.2, 0.06, 0, 0.03, 0, 14); }
   else if (kind === 'fez') { p.cyl('#8c3a34', 0.17, 0.13, 0.2, 0, 0.1, 0, 12).cyl(PAL.ink, 0.012, 0.012, 0.14, 0.1, 0.17, 0, 5, 0, 0.5); }
   else if (kind === 'scarf') { p.sph(col, 0.222, 0, -0.1, -0.07, 1.04, 1.02, 1).cone(col, 0.1, 0.22, 0, -0.3, -0.2, -2.6); }
-  else if (kind === 'nun') { p.sph(PAL.white, 0.215, 0, -0.115, -0.045, 1.04, 1.05, 1).sph(PAL.ink, 0.235, 0, -0.08, -0.085, 1.06, 1.05, 1).lathe(PAL.white, [[0.24, -0.42], [0.14, -0.3]], 12); for (const sd of [-1, 1]) p.box(PAL.white, 0.34, 0.03, 0.26, sd * 0.24, 0.1, -0.02, 0, 0, sd * 0.45); }
+  else if (kind === 'nun') { p.sph(PAL.white, 0.215, 0, -0.115, -0.045, 1.04, 1.05, 1).sph(PAL.ink, 0.235, 0, -0.08, -0.085, 1.06, 1.05, 1).lathe(PAL.white, [[0.24, -0.42], [0.14, -0.3]], 12); for (const sd of [-1, 1]) p.box(PAL.white, 0.3, 0.05, 0.4, sd * 0.13, 0.155, -0.03, 0, 0, sd * 0.2).box(PAL.white, 0.2, 0.05, 0.36, sd * 0.34, 0.135, -0.03, 0, 0, sd * -0.6); }
   const m = p.mesh(); m.userData.hatKind = kind; return m;
 }
 
@@ -181,7 +181,8 @@ export class Rig {
       p.lathe(d.top, [[0.2, 0], [0.22, T * 0.5], [0.24, T * 0.84], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.8).box(PAL.white, 0.1, 0.04, 0.03, 0, T * 0.98, 0.1);
       hp.lathe(d.bottom, [[0.2, 0.05], [0.26, -0.3], [0.34, -0.8], [0, -0.8]], 12);
     } else { // gent
-      p.lathe(d.top, [[0.2, -0.3], [0.21, 0], [0.2, T * 0.45], [0.25, T * 0.86], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.75);
+      const bg = d.legR > 0.09 ? 0.05 : 0; // room for a stevedore's legs
+      p.lathe(d.top, [[0.2 + bg, -0.3], [0.21 + bg, 0], [0.2 + bg * 0.8, T * 0.45], [0.25, T * 0.86], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.75 + bg);
       if (d.stout) p.sph(d.top, 0.3, 0, T * 0.35, 0.06, 1, 1, 1).torus(PAL.gold, 0.08, 0.012, 0.06, T * 0.42, 0.34, 0, 0, Math.PI);
       p.box(PAL.white, 0.08, 0.16, 0.04, 0, T * 0.8, 0.13);
       hp.sph(d.bottom, 0.17, 0, 0, 0, 1.1, 0.7, 0.9);

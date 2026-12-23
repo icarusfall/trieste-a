@@ -4,12 +4,13 @@ import { Renderer, U, PAL, mat } from './render.js';
 import { City, POI, groundY } from './city.js';
 import { Rig, DEFS, Streamer, makeTypewriter, makeSewingMachine, makeCrate, makeHat } from './chars.js';
 import { Wind } from './wind.js';
-import { Lexicon } from './language.js';
+import { Lexicon, LEX_OPTS } from './language.js';
 import { Gossip, NPC_LANG, NAMES, TOPICS, CONFRONT } from './gossip.js';
 import { People } from './npc.js';
 import { Life } from './life.js';
 import { Dialogue } from './dialogue.js';
-import { talkNode, SIGNS, objective } from './story.js';
+import { talkNode, SIGNS, objective, nameOf } from './story.js';
+import { Way } from './way.js';
 import { UI, settings } from './ui.js';
 import { AudioSys } from './audio.js';
 import { Page } from './page.js';
@@ -43,7 +44,7 @@ export class Game {
     this.fire = this.buildFire();
     this.dialogue = new Dialogue(this); this.ui = new UI(this); this.people = new People(this); this.page = new Page(this);
     this.people.list.forEach((n, i) => { if (n.named) return; const b = n.def.build; NAMES[n.id] = b === 'lady' ? 'A lady' : b === 'priest' ? 'A priest' : n.def.hat === 'sailor' ? 'A sailor' : n.def.hat === 'kepi' ? 'A lieutenant' : 'A gentleman'; n.lang = ['it', 'de', 'sl'][i % 3]; this.people.by[n.id] = n; this.audio.alias[n.id] = b === 'lady' ? 'marija' : b === 'priest' ? 'docker' : n.def.hat === 'kepi' ? 'police' : 'svevo'; });
-    this.readSaves(); this.applySettings(); this.resetWorld(); this.life = new Life(this);
+    this.readSaves(); this.applySettings(); this.resetWorld(); this.life = new Life(this); this.way = new Way(this);
     this.day = 0; this.R.setDaylight(0); this.toninT = 12; this.clackT = 0;
     document.getElementById('boot').style.display = 'none';
     this.toTitle();
@@ -59,7 +60,7 @@ export class Game {
     for (const L of [...this.wind.loose]) this.wind.remove(L);
     for (const h of this.hatsHeld) { h.owner.rig.setHat(h.mesh); h.owner.hatOut = false; } this.hatsHeld = [];
     for (const n of this.people.list) { n.hatOut = false; if (n.def.hat && !n.rig.hat) n.rig.setHat(makeHat(n.def.hat, n.def.hatCol || PAL.ink, n.def.hatBand || PAL.vermilion)); n.setVisible(true); n.mode = 'idle'; n.then = null; if (!n.named) n.state = 'walk'; }
-    this.people.reset(); this.chase = 0; this.isabelAt = false;
+    this.way?.off(); this.people.reset(); this.chase = 0; this.isabelAt = false;
     const p = this.player; p.x = POI.start.x; p.z = POI.start.z; p.yaw = 2.6; p.fall = 0; p.rig.root.visible = true;
     this.syncProps(); this.wind.setAct(this.S.act); this.cam.yaw = 0.2; this.fireT = 0; this.fire.visible = false;
     this.R.post.uniforms.uInk.value = 0; this.R.post.uniforms.uFade.value = 1; this.R.post.uniforms.uZoom.value = 0;
@@ -234,7 +235,7 @@ export class Game {
   }
   resume() { this.ui.closeMenu(); this.mode = this.prevMode || 'play'; }
   toTitle() { this.mode = 'title'; this.ui.showHud(false); this.readSaves(); this.ui.title(); this.audio.music('title'); if (this.S.flags.ended) { this.S = this.freshState(); this.lex = new Lexicon(); this.gossip = new Gossip(mulberry32(77)); this.resetWorld(); this.day = 0; } }
-  applySettings() { this.audio.setVol(settings); this.R.setScale(settings.quality); }
+  applySettings() { LEX_OPTS.guesses = settings.guesses; this.audio.setVol(settings); this.R.setScale(settings.quality); }
 
   // ------------------------------------------------------------------ frame
   /** One fixed step of simulation. */
@@ -247,6 +248,7 @@ export class Game {
       if (mode !== 'title') return;
     } else if ((mode === 'play' || mode === 'talk') && input.hit('pause')) { this.prevMode = mode; this.mode = 'menu'; ui.pause(); return; }
     else if (mode === 'play' && input.hit('journal')) { this.prevMode = mode; this.mode = 'menu'; ui.journal(); return; }
+    if (mode === 'play' && input.hit('guide')) this.way.toggle();
     if (mode === 'play' || mode === 'talk') S.t += dt;
     this.wind.update(dt); this.city.update(U.time.value, dt, this.wind.strength);
     if (mode === 'play') this.updatePlayer(dt); else this.idlePlayer(dt);
@@ -255,7 +257,7 @@ export class Game {
     if (mode === 'talk') { this.dialogue.update(dt); ui.dialogueKeys(); }
     if (mode === 'play') { this.triggers(dt); this.interact(); }
     if (mode === 'play' || mode === 'talk') ui.hud(dt);
-    this.updateCamera(dt); this.ambience(dt);
+    this.updateCamera(dt); this.ambience(dt); if (this.mode === 'play') this.way.update(dt); else ui.way(null);
   }
   idlePlayer(dt) {
     const p = this.player; if (p.yawT != null) { p.yaw = dampAng(p.yaw, p.yawT, 8, dt); }
@@ -312,7 +314,7 @@ export class Game {
       if (L.kind === 'hat') { if (!L.owner) return false; L.mesh.rotation.set(0, 0, 0); this.hatsHeld.push({ owner: L.owner, mesh: L.mesh }); L.owner.hatOut = true; this.audio.sfx('good'); this.ui.toast('Caught a hat. Its owner is the one shaking a fist at the sky.', 4); return true; }
       if (L.kind === 'page' && L.chapter) { S.pages = Math.min(7, S.pages + 1); this.audio.sfx('paper'); this.ui.toast(`Got it. A boot-print improves it. <b>${S.pages}</b> of 7.`, 4); const pg = this.props.typewriter.mesh.userData.page; if (pg) pg.visible = true; return true; }
       if (L.kind === 'roll') { if (this.has('bread')) return false; this.addItem('bread'); this.ui.toast('A bread roll, slightly used.', 3); return true; }
-      if (L.kind === 'news' && !this.has('news')) { this.addItem('news'); this.ui.toast('Today\'s «Il Piccolo», delivered by the wind.', 3); return true; }
+      if (L.kind === 'news') { if (!this.has('news')) { this.addItem('news'); this.ui.toast('Today\'s «Il Piccolo», delivered by the wind.', 3); } this.readNews(); return true; }
       return false;
     }
     if (e === 'lost') { if (L.kind === 'hat' && L.owner) { L.owner.newHat = 40; L.owner.hatOut = false; } if (L.kind === 'page' && L.chapter) this.ui.toast('That page is gone for good.', 3, 'bad'); }
@@ -322,6 +324,8 @@ export class Game {
     return undefined;
   }
 
+  /** One headline in three languages teaches one word. */
+  readNews() { const k = this.lex.headline(); if (!k) return; this.lex.src = '“Il Piccolo”'; this.lex.learn(k); this.lex.src = null; this.flushWords(); }
   /** Things that happen because of where Neda is. */
   triggers(dt) {
     const S = this.S, F = S.flags, p = this.player, P = this.npc('police'), w = this.wind;
@@ -348,7 +352,7 @@ export class Game {
     if (w.phase === 'peak' && this.lastPhase !== 'peak' && !this.inCafe() && w.at(p.x, p.z) > 0.5) { const n = 1 + Math.floor(this.rng() * 2); for (let i = 0; i < n; i++) w.page(p.x - w.dir.x * (10 + this.rng() * 10) + (this.rng() - 0.5) * 8, 1 + this.rng() * 2, p.z - w.dir.z * (10 + this.rng() * 10) + (this.rng() - 0.5) * 8, 'news', { ttl: 22, nograb: 0.2 }); }
     if (w.phase === 'warn' && this.lastPhase !== 'warn' && this.needBrace()) this.ui.ambient('', '<i>[the wind draws breath]</i>', 2.5);
     this.lastPhase = w.phase;
-    if (!F.cafeHint && !F.intro && S.t > 3) { F.cafeHint = true; this.ui.toast('Walk: <b>' + ['forward', 'left', 'back', 'right'].map((a) => input.label(a)).join(' ') + '</b>. Look: drag the mouse or <b>← →</b>. Talk: <b>' + input.label('interact') + '</b>.', 9); }
+    if (!F.cafeHint && !F.intro && S.t > 3) { F.cafeHint = true; this.ui.toast('Walk: <b>' + ['forward', 'left', 'back', 'right'].map((a) => input.label(a)).join(' ') + '</b>. Look: drag the mouse or <b>← →</b>. Talk: <b>' + input.label('interact') + '</b>. Lost: <b>' + input.label('guide') + '</b>.', 9); }
   }
 
   /** What the interact and carry keys would do here; shows the prompt and does it. */
@@ -356,7 +360,7 @@ export class Game {
     const p = this.player, S = this.S, ui = this.ui; if (p.fall > 0) { ui.prompt(''); return; }
     const E = `<b>${input.label('interact')}</b> `, F = `<b>${input.label('carry')}</b> `; let html = '', act = null, carry = null;
     const n = this.people.nearest(p.x, p.z);
-    if (n && !(n.id === 'police' && this.chase > 0)) { html = E + (n.named ? 'Talk to ' + NAMES[n.id] : 'Return the hat'); act = () => this.talk(n); }
+    if (n && !(n.id === 'police' && this.chase > 0)) { html = E + (n.named ? 'Talk to ' + nameOf(this, n.id).replace(/^A /, 'the ') : 'Return the hat'); act = () => this.talk(n); }
     else { let best = null, bd = 5.5; for (const s of this.city.signs) { if (!s.id || !SIGNS[s.id]) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; best = s; } } if (best) { html = E + (S.flags['sign_' + best.id] ? 'Read the sign again' : 'Study the sign'); act = () => this.readSign(best.id); } }
     if (S.carry) { carry = () => this.putDown(); html += (html ? ' &nbsp; ' : '') + F + 'Put it down'; }
     else for (const k in this.props) { const L = this.props[k].L; if (L && Math.hypot(L.x - p.x, L.z - p.z) < 1.7) { carry = () => this.pickUp(k); html += (html ? ' &nbsp; ' : '') + F + 'Pick up the ' + (k === 'sewing' ? 'machine' : k); break; } }

@@ -222,6 +222,11 @@ export function roofTex() {
 }
 
 /** Painted signboard. lines: [big, small]. */
+/** The wayfinder's handbill: a fat arrow on yellow paper. Up the sheet is forward. */
+export function handbill() {
+  const c = canvas(128, 176), x = c.getContext('2d'); x.fillStyle = PAL.ink; x.fillRect(0, 0, 128, 176); x.fillStyle = PAL.yellow; x.fillRect(7, 7, 114, 162);
+  x.fillStyle = PAL.ink; x.beginPath(); for (const [i, [a, b]] of [[64, 24], [108, 78], [80, 78], [80, 150], [48, 150], [48, 78], [20, 78]].entries()) i ? x.lineTo(a, b) : x.moveTo(a, b); x.closePath(); x.fill(); return tex(c);
+}
 export function sign(lines, bg = PAL.darkBrown, fg = PAL.gold, w = 512, h = 112) {
   const c = canvas(w, h), ctx = c.getContext('2d'), p = new Pen(ctx, lines[0].length, 4);
   p.rect(2, 2, w - 4, h - 4, bg, 5); p.rect(10, 10, w - 20, h - 20, null, 2, fg);
@@ -230,7 +235,7 @@ export function sign(lines, bg = PAL.darkBrown, fg = PAL.gold, w = 512, h = 112)
   ctx.font = `${big}px Federo, serif`; fit(ctx, lines[0], w - 40, big, 'Federo, serif');
   ctx.fillText(lines[0], w / 2, lines[1] ? h * 0.38 : h * 0.52);
   if (lines[1]) { ctx.font = `${h * 0.22}px Federo, serif`; fit(ctx, lines[1], w - 40, h * 0.22, 'Federo, serif'); ctx.fillText(lines[1], w / 2, h * 0.76); }
-  return tex(c);
+  const t = tex(c); t.userData.board = true; return t; // a sign is a painted board: see board() in render.js
 }
 function fit(ctx, text, maxW, size, fam) { let s = size; while (ctx.measureText(text).width > maxW && s > 8) { s -= 2; ctx.font = `${s}px ${fam}`; } }
 

@@ -1,11 +1,12 @@
 // All interface is DOM over the canvas: HUD, subtitles, dialogue, notebook, menus. Styled as Secession print.
 import { el, esc } from './util.js';
 import { input, ACTIONS, keyName } from './input.js';
-import { LANGS } from './language.js';
+import { LANGS, GUESS } from './language.js';
 import { TOPICS, NAMES } from './gossip.js';
+import { SIGNS } from './story.js';
 
 const SET_KEY = 'tt_settings_v1';
-export const settings = Object.assign({ subtitles: true, subSize: 1, music: 0.7, sfx: 0.8, voice: 0.7, camSens: 1, invertY: false, quality: 1, hints: true }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch { return {}; } })());
+export const settings = Object.assign({ subtitles: true, subSize: 1, music: 0.7, sfx: 0.8, voice: 0.7, camSens: 1, invertY: false, quality: 1, hints: true, guesses: true }, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch { return {}; } })());
 export const saveSettings = () => localStorage.setItem(SET_KEY, JSON.stringify(settings));
 
 export class UI {
@@ -13,7 +14,8 @@ export class UI {
     this.G = G; const root = this.root = document.getElementById('ui');
     root.innerHTML = `
       <div id="hud">
-        <div id="obj"><div class="cart-h">The errand</div><div id="obj-t"></div></div>
+        <div id="obj"><div class="cart-h">The errand</div><div id="obj-t"></div><button id="obj-w" tabindex="-1"></button></div>
+        <div id="way"><div class="w-t"></div><div class="w-p"></div></div>
         <div id="vane"><div id="vane-dial"><div id="vane-arrow"></div></div><div id="vane-bars"></div><div id="vane-l">BORA</div></div>
         <div id="purse"></div>
         <div id="prompt"></div>
@@ -28,6 +30,8 @@ export class UI {
     this.bars = []; for (let i = 0; i < 8; i++) { const b = el('i'); this.$('vane-bars').appendChild(b); this.bars.push(b); }
     this.menuStack = []; this.amb = []; this.dlgView = null; this.sel = 0;
     this.$('dlg').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) G.dialogue.choose(+b.dataset.i); else if (e.target.closest('[data-again]')) G.dialogue.again(); else G.dialogue.advance(); });
+    this.$('obj-w').onmousedown = (e) => e.preventDefault(); // keep the keyboard: Space is for bracing
+    this.$('obj-w').onclick = () => { if (G.mode === 'play') G.way.toggle(); };
     this.applySettings();
   }
   applySettings() { document.documentElement.style.setProperty('--sub', settings.subSize); this.$('amb').style.display = settings.subtitles ? '' : 'none'; }
@@ -55,6 +59,12 @@ export class UI {
     // ambient subtitle timeouts
     for (let i = this.amb.length - 1; i >= 0; i--) { const a = this.amb[i]; a.t -= dt; if (a.t <= 0) { a.e.remove(); this.amb.splice(i, 1); } }
   }
+  /** The wayfinder's label. v: {x, y (percent of the picture), dir 'd'|'l'|'r', html} or null. */
+  way(v) {
+    const w = this.$('way'), lab = `<b>${input.label('guide')}</b> ${v ? 'hide the way' : 'which way?'}`; if (lab !== this._wl) { this._wl = lab; this.$('obj-w').innerHTML = lab; }
+    if (!v) { if (this._wo) { this._wo = false; w.className = ''; } return; } this._wo = true;
+    w.className = 'show ' + v.dir; w.style.left = v.x + '%'; w.style.top = v.y + '%'; if (v.html !== this._wh) { this._wh = v.html; w.firstElementChild.innerHTML = v.html; }
+  }
   prompt(html) { if (html !== this._pr) { this._pr = html; const p = this.$('prompt'); p.innerHTML = html || ''; p.style.display = html ? 'block' : 'none'; } }
   /** Subtitle for speech heard in passing (shouts, overheard gossip) and captions for sounds. */
   ambient(who, html, dur = 5, cls = '') {
@@ -73,7 +83,7 @@ export class UI {
       this.hilite();
     } else {
       d.className = 'show ' + v.kind + (v.id ? ' sp-' + v.id : '');
-      d.innerHTML = (v.who ? `<div class="who">${esc(v.who)}${v.lang && LANG_TAG[v.lang] ? `<span class="lang">${LANG_TAG[v.lang]}</span>` : ''}</div>` : '') + `<div class="txt">${v.html}</div>` +
+      d.innerHTML = (v.who ? `<div class="who">${esc(v.who)}${v.lang && LANG_TAG[v.lang] ? `<span class="lang">${LANG_TAG[v.lang]}${v.pct != null ? ` · I follow ${v.pct}%` : ''}</span>` : ''}</div>` : '') + `<div class="txt">${v.html}</div>` +
         `<div class="more">${v.blown ? '<span data-again="1"><b>R</b> “Come? Again?”</span> · ' : ''}<b>${input.label('interact')}</b> ▸</div>`;
     }
   }
@@ -99,10 +109,14 @@ export class UI {
     if (tab === 'errand') {
       body = `<h3>What I am supposed to be doing</h3><p>${esc(G.objectiveText())}</p><h3>What I have</h3><p>${S.money} crowns${S.items.length ? ', ' + S.items.map((i) => ({ ticket: 'pawn ticket N° 1904', book: 'Signor Schmitz’s novel', bread: 'a bread roll', news: 'a newspaper' }[i] || i)).join(', ') : ''}.</p>` +
         (S.flags.machine === 'typewriter' ? `<p>Pages of the chapter still with the machine: <b>${S.pages}</b> of 7. Knocks it has taken: ${S.damage}.</p>` : '') +
-        `<h3>How to get about</h3><p>The bora blows from the hills to the sea. Streets that run with it are wind tunnels; cross streets and the old town are sheltered. Ropes are strung along the worst pavements: walk beside one and you hold on. In a gust, brace (<b>${input.label('brace')}</b>) or be moved.</p>` +
+        `<h3>How to get about</h3><p>Lost? <b>${input.label('guide')}</b> lays a trail to the next useful person. Press it again to put it away.</p><p>The bora blows from the hills to the sea. Streets that run with it are wind tunnels; cross streets and the old town are sheltered. Ropes are strung along the worst pavements: walk beside one and you hold on. In a gust, brace (<b>${input.label('brace')}</b>) or be moved.</p>` +
         `<p>Hats that blow off can be caught by running into them. Their owners pay to have them back.</p>`;
     } else if (tab === 'words') {
-      const st = G.lex.stats(); body = '<p class="note">Words turn from foreign to plain as I hear them often enough, read them on a three-language sign, or get someone to act them out.</p>';
+      const st = G.lex.stats(); body = '<p class="note">Words turn from foreign to plain as I hear them often enough, read them on a three-language sign, get someone to act them out, or catch a newspaper going past on the wind.</p>';
+      const G2 = [...G.lex.words.entries()].filter(([k, w]) => w.seen && !w.k && w.guessed && GUESS[k]);
+      if (G2.length) body += '<h3>What I think I heard</h3><div class="guess">' + G2.slice(-14).reverse().map(([k, w]) => `<div><i class="l-${w.lang}">«${esc(w.o)}»</i> <b>${esc(GUESS[k])}?</b>${w.from ? ` <small>${esc(w.from)}</small>` : ''}</div>`).join('') + '</div>';
+      const un = Object.keys(SIGNS).filter((k) => !S.flags['sign_' + k]).map((k) => SIGN_AT[k]).filter(Boolean);
+      if (un.length) body += `<p class="note">Signs in three languages I have not stopped to read: ${un.join('; ')}.</p>`;
       for (const l of ['it', 'sl', 'de', 'en']) {
         const e = st[l], pct = e.seen ? Math.round((e.known / e.seen) * 100) : 0;
         body += `<h3>${LANGS[l].name} <span class="pct">${e.known} of ${e.seen} met</span></h3><div class="bar"><i style="width:${pct}%"></i></div><div class="words">` +
@@ -132,7 +146,7 @@ export class UI {
     const G = this.G, has = G.saves.some((s) => s);
     this.openMenu(`<div class="title"><div class="t-top">Trieste · Februar 1912 · Trst</div><h1>The Typewriter<br><span>of Trieste</span></h1><div class="t-sub">a comedy in a high wind</div>
       <div class="t-menu"><button data-a="new">New game</button>${has ? '<button data-a="cont">Continue</button><button data-a="load">Load</button>' : ''}<button data-a="opt">Options</button><button data-a="credits">Credits</button></div>
-      <div class="t-foot">${keyName(input.keys.forward)}${keyName(input.keys.left)}${keyName(input.keys.back)}${keyName(input.keys.right)} walk · drag mouse or ←→ look · ${input.label('interact')} talk · ${input.label('brace')} brace · ${input.label('carry')} carry</div></div>`, 'title');
+      <div class="t-foot">${keyName(input.keys.forward)}${keyName(input.keys.left)}${keyName(input.keys.back)}${keyName(input.keys.right)} walk · drag mouse or ←→ look · ${input.label('interact')} talk · ${input.label('brace')} brace · ${input.label('carry')} carry · ${input.label('guide')} which way?</div></div>`, 'title');
     this.bind({ new: () => G.newGame(), cont: () => G.loadLatest(), load: () => this.slots('load', 'title'), opt: () => this.options('title'), credits: () => this.credits() });
   }
   pause() {
@@ -153,7 +167,7 @@ export class UI {
     const chk = (k, label) => `<label>${label}<input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}></label>`;
     this.openMenu(`<div class="panel wide"><h2>Options</h2><div class="cols"><div>
       <h3>Sound</h3>${rng('music', 'Music')}${rng('sfx', 'Wind and effects')}${rng('voice', 'Voices')}
-      <h3>Text</h3>${chk('subtitles', 'Subtitles for overheard speech and sounds')}${rng('subSize', 'Text size', 0.8, 1.6, 0.1)}${chk('hints', 'Hints')}
+      <h3>Text</h3>${chk('subtitles', 'Subtitles for overheard speech and sounds')}${rng('subSize', 'Text size', 0.8, 1.6, 0.1)}${chk('hints', 'Hints')}${chk('guesses', 'Neda’s wrong guesses beside unknown words')}
       <h3>Camera and picture</h3>${rng('camSens', 'Look sensitivity', 0.3, 2.5, 0.1)}${chk('invertY', 'Invert vertical look')}${rng('quality', 'Render scale', 0.5, 1.5, 0.25)}
       </div><div><h3>Keys</h3><div class="keys">${ACTIONS.map(([a, n]) => `<div><span>${n}</span><button data-key="${a}">${keyName(input.keys[a])}</button></div>`).join('')}</div><button data-a="reset">Reset keys</button></div></div>
       <div class="list"><button data-a="back">Back</button></div></div>`, 'options');
@@ -179,5 +193,6 @@ export class UI {
     });
   }
 }
+const SIGN_AT = { typewriter: 'the typewriter shop on the Corso', hats: 'the hatter on the Corso', tabak: 'the tobacconist on the Acquedotto', bread: 'the baker at the edge of the Old Town', pawn: 'the pawnshop', gov: 'the government palace on the Piazza', tailor: 'the tailor', pharm: 'the pharmacy', arch: 'the Roman arch' };
 const LANG_TAG = { it: 'Italian', tr: 'Triestine', sl: 'Slovene', de: 'German', en: 'English' };
 function att(v) { return v >= 2 ? '♥♥' : v === 1 ? '♥' : v === 0 ? '·' : v === -1 ? '✗' : '✗✗'; }

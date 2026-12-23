@@ -26,10 +26,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .w.b { color: #8aa; letter-spacing: .1em; display: inline-block; animation: blown 1.2s ease-in infinite; }
 @keyframes blown { 0% { transform: translateX(0) skewX(0); opacity: 1; } 100% { transform: translateX(-1.2em) skewX(-25deg); opacity: .15; } }
 
+/* what Neda thinks an unknown word means */
+.gs { font-family: 'Special Elite', monospace; font-style: normal; font-size: .68em; color: #4a3d63; background: #ffe9a8; border: 1px dashed currentColor; padding: 0 .3em; margin: 0 .15em 0 .3em; vertical-align: .18em; white-space: nowrap; }
+
 /* ---------- HUD ---------- */
 #hud > div { position: absolute; }
 #obj { left: 2vh; top: 2vh; max-width: 28vw; background: var(--paper); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: .5em .8em .6em; font-size: .95em; line-height: 1.25; }
 .cart-h { font-family: 'Federo', serif; letter-spacing: .14em; text-transform: uppercase; font-size: .8em; color: var(--red); border-bottom: 2px solid var(--ink); margin-bottom: .3em; padding-bottom: .1em; }
+#obj-w { display: block; margin-top: .4em; background: none; border: 0; border-top: 1px solid var(--ink); padding: .25em 0 0; width: 100%; text-align: left; font: inherit; font-size: .85em; font-style: italic; color: var(--ink); cursor: pointer; pointer-events: auto; }
+#obj-w b { font-family: 'Federo', serif; font-style: normal; font-weight: 400; border: 2px solid currentColor; padding: 0 .35em; margin-right: .3em; } #obj-w:hover { color: var(--red); }
+#way { display: none; transform: translate(-50%, -100%); pointer-events: none; text-align: center; }
+#way.show { display: block; }
+#way .w-t { background: var(--yellow); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: .15em .7em .25em; line-height: 1.2; width: max-content; max-width: 19em; }
+#way .w-t b { display: block; font-family: 'Federo', serif; font-weight: 400; letter-spacing: .04em; } #way .w-t span { display: block; font-size: .8em; } #way .w-t em { display: block; font-size: .8em; }
+#way .w-p { width: 0; height: 0; margin: 0 auto; border: .75em solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+#way.l, #way.r { transform: translate(-50%, -50%); }
+#way.l .w-p, #way.r .w-p { position: absolute; top: 50%; margin-top: -1.1em; border: 1.1em solid transparent; } #way.l .w-p { right: 100%; border-right-color: var(--ink); border-left: 0; } #way.r .w-p { left: 100%; border-left-color: var(--ink); border-right: 0; }
 #vane { right: 2vh; top: 2vh; width: 9.5vh; text-align: center; background: var(--paper); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: .7vh .6vh .4vh; }
 #vane.warn { background: var(--yellow); animation: shake .12s linear infinite; }
 @keyframes shake { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(1px,-1px) rotate(.6deg); } 75% { transform: translate(-1px,1px) rotate(-.6deg); } }
@@ -136,3 +148,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* the epilogue is told over the picture, not instead of it */
 #card.end { place-items: end center; padding-bottom: 6vh; box-sizing: border-box; background: linear-gradient(rgba(27,21,18,0) 45%, rgba(27,21,18,.55)); }
 #card.end .card-in { background: rgba(27,21,18,.93); padding: 3vh 4vw 2vh; font-size: 2.8vh; }
+.guess div { padding: .1em 0; border-bottom: 1px dotted var(--ink); } .guess i { color: #7a2a22; } .guess b { font-family: 'Special Elite', monospace; font-weight: 400; } .guess small { opacity: .7; float: right; }

@@ -26,11 +26,19 @@ The brief said to ask nothing and record the important choices. These are they.
 - **Figures are baked.** Each background person is the full character rig, posed and frozen into one mesh, with a six-frame walk shared by everyone of that kind.
 - **Cloth is left out of the contour pass**, so the shader compares two depth images to avoid inking the street behind onto the washing.
 
+## Finding the way, and finding the words (round 3)
+- **The wayfinder waits to be asked.** Players could not find the "mountain in a cap". **H**, or a click on the errand card, lays a trail of yellow handbills along the walking route and pins a label on the target. Nothing appears otherwise, and it puts itself away on arrival. The trail points at the next useful step, such as honest money first when Neda is short of crowns.
+- **The label describes, it does not name.** People Neda has not met are "a mountain in a cap" or "a woman with bread on her head" until they are introduced.
+- **Ideas taken from Gemini's version** (github.com/icarusfall/trieste-b), rewritten for this one with no code or text copied: comic wrong guesses beside unknown words, dialogue choices that exist only while a word is misunderstood, a percentage of each language followed, a notebook list of doubtful words, newspapers that teach, and strangers known by description.
+- **A wrong guess is never labelled as wrong.** It carries a question mark, like any guess. Choosing it is embarrassing, always teaches the word, and can start a rumour, but never blocks an ending.
+- **"Quaranta" is not taught by newspapers.** It is better learned across a counter.
+- **Signs are boards.** Any sign texture put on a flat plane becomes a board with a rim, lettered on both faces. Cloth banners flip their lettering when seen from behind.
+
 ## Solutions and endings
 - Three ways to the machine: pay with the ticket, frighten Zanetti by rumour, or have Lady Burton haunt him, for which she wants the chapter to burn.
 - **Ending A, The Artist:** at least four of seven pages arrive and are not burned. **Ending B, The Typist:** they do not, and Neda types while Joyce dictates.
 
 ## Working notes
 - Build: `npm install`, `node tools/build.mjs`. Serve: `node tools/serve.mjs 8123`. Music: `node tools/music.mjs`.
-- Tests: `tests/playthrough.mjs A|B`, `tests/features.mjs`, `tests/perf.mjs`, `tests/load.mjs`, `tests/city.mjs` (can every place still be reached), `tests/tour.mjs`, `tests/gags.mjs` (portraits of the background). All use a visible Chromium on the real GPU, placed off-screen.
+- Tests: `tests/playthrough.mjs A|B`, `tests/features.mjs`, `tests/perf.mjs`, `tests/load.mjs`, `tests/city.mjs` (can every place still be reached), `tests/tour.mjs`, `tests/gags.mjs` (portraits of the background), `tests/way.mjs` (wayfinder, wrong guesses, old saves), `tests/words.mjs` (every guess belongs to a spoken line), `tests/backs.mjs` (surfaces that vanish from behind), `tests/lineup.mjs` (every background figure). All use a visible Chromium on the real GPU, placed off-screen.
 - The autopilot plays through the normal input layer. It picks dialogue and walks; it does not set flags or move the player directly. `vercel.json` is unchanged.
