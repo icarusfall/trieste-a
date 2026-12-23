@@ -17,7 +17,7 @@ async function boot() {
   T.ready = true;
   const STEP = 1 / 60; let last = performance.now(), acc = 0, fa = 0, fn = 0;
   const loop = (now) => {
-    const real = Math.min(0.1, (now - last) / 1000); last = now;
+    const real = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
     if (T.frames.length < 20000) T.frames.push(real); fa += real; fn++; if (fa >= 0.5) { T.fps = fn / fa; fa = 0; fn = 0; }
     if (G.timeScale === 1 && !bot) { G.step(Math.min(real, 0.05)); input.endFrame(); }
     else { acc = Math.min(acc + real * G.timeScale, 0.5 * G.timeScale); let n = 0; while (acc >= STEP && n++ < 40) { if (bot) bot.update(STEP); G.step(STEP); input.endFrame(); acc -= STEP; } }

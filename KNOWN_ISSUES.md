@@ -11,7 +11,8 @@
 - **Faces barely act.** Mouths move and heads turn; there are no expressions.
 - **City blocks repeat.** Façades come from a few generators, and only the café and the pawnshop counter have interiors.
 - **The camera can crowd Neda** in narrow alleys and against walls.
-- **Passers-by share a few bodies**, and people sometimes pass through each other.
+- **Passers-by share a few bodies.** They step round each other, but some still walk through the set pieces, such as the school line, the wedding or the men with the window.
+- **The background crowd cannot be talked to.** They shout, react to the wind and are otherwise scenery.
 - **Thin evidence for some subjects.** Searches for Küstenland police uniform, dock workers and period pawnshops failed, so those designs are from general knowledge. See `references/SOURCES.md`.
 - **On the haunting route the returning lie is staged:** Tonin always carries it to Joyce. On the other route it travels through the gossip simulation.
 - **Café chairs are not solid**, though the tables are.
@@ -21,14 +22,15 @@ Measured at 1920x1080 in headed Chromium. Renderer for every figure: `ANGLE (NVI
 
 | Place | 144 Hz vsync | vsync off |
 |---|---|---|
-| Title screen | 144 fps | 321 fps |
-| Caffè San Marco | 142 fps | 211 fps |
-| Corso | 144 fps | 251 fps |
-| Piazza Grande, full gust | 135 fps | 202 fps |
-| Riva and Molo | 144 fps | 258 fps |
-| Ponte Rosso | 144 fps | 217 fps |
-| Old town | 144 fps | 218 fps |
-| Typed page | 144 fps | 787 fps |
+| Title screen | 115 fps | 99 fps |
+| Caffè San Marco | 106 fps | 101 fps |
+| Corso | 116 fps | 112 fps |
+| Piazza Grande, full gust | 88 fps | 87 fps |
+| Riva and Molo | 134 fps | 129 fps |
+| Ponte Rosso | 111 fps | 113 fps |
+| Old town | 130 fps | 134 fps |
+| Typed page | 144 fps | 486 fps |
 
-- **An unexplained stall of about 0.2-0.3 s** appears once in most runs at the first full gust on the piazza. No new shaders or textures load at that moment, and a browser trace did not catch it.
-- On an emulated 50 Mbps line the title screen was usable after 3.8 s and the player was walking after 4.6 s, prologue cards skipped. The live Vercel address was not timed.
+- **The lively city costs about half the headroom.** Round 1 ran at 202-321 fps with vsync off. The limit is now the processor: up to about 500 draw calls a frame. A slower machine will feel it.
+- **A stall of 0.2-0.4 s** still appears about once per session, usually at the first full gust on the piazza, and another of up to 0.3 s can fall on the first frame of play. No shader is linked and no texture loaded at that moment. In profiling the time went on a single draw call, using a different, already compiled shader each run. That suggests the graphics driver re-optimising shaders, but it is not proven.
+- On an emulated 50 Mbps line the title screen was usable after 5.1 s (3.8 s in round 1) and the player was walking after 6.0 s, prologue cards skipped. The live Vercel address was not timed.

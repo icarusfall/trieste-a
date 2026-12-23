@@ -68,6 +68,12 @@ export class AudioSys {
       case 'fire': for (let i = 0; i < 14; i++) nz('bandpass', 1200 + Math.random() * 2500, 3, 0.05, 0.3, i * 0.11 + Math.random() * 0.05); nz('lowpass', 400, 0.5, 1.6, 0.25); break;
       case 'bad': tone('sawtooth', 220, 110, 0.3, 0.15); break;
       case 'good': tone('triangle', 523, 523, 0.12, 0.2); tone('triangle', 659, 659, 0.12, 0.2, 0.1); tone('triangle', 784, 784, 0.3, 0.2, 0.2); break;
+      case 'gull': for (let i = 0; i < 3; i++) { tone('sawtooth', 1150 - i * 60, 760, 0.24, 0.05, i * 0.3); tone('triangle', 1500 - i * 60, 980, 0.22, 0.07, i * 0.3); } break;
+      case 'tram': for (let i = 0; i < 3; i++) { tone('sine', 1320, 1320, 0.5, 0.16, i * 0.17); tone('sine', 2990, 2990, 0.2, 0.07, i * 0.17); } break;
+      case 'toot': tone('triangle', 740, 700, 0.7, 0.14); tone('triangle', 932, 890, 0.7, 0.1); nz('bandpass', 1800, 1, 0.7, 0.18); break;
+      case 'coo': for (let i = 0; i < 12; i++) nz('bandpass', 700 + Math.random() * 900, 1.5, 0.05, 0.22, i * 0.055); break;
+      case 'meow': tone('sawtooth', 520, 760, 0.18, 0.04); tone('sawtooth', 760, 430, 0.4, 0.045, 0.17); break;
+      case 'bark': for (let i = 0; i < 2; i++) { tone('sawtooth', 620, 260, 0.09, 0.12, i * 0.2); nz('bandpass', 1100, 2, 0.07, 0.2, i * 0.2); } break;
       default: break;
     }
   }

@@ -39,7 +39,7 @@ if (await page.evaluate(() => window.TT.G.mode !== 'play')) await page.evaluate(
 }
 if (part === 'ui') { await browser.close(); process.exit(0); }
 await page.evaluate(() => { window.TT.G.S.flags.policeMet = true; }); // keep Wachmann Pichler out of the photographs
-const spots = [['cafe_out', 128, -94, 3.14], ['corso', 70, -47, -1.57], ['corso_east', 20, -47, 1.57], ['piazza', -30, 6, -1.4], ['piazza_fountain', -52, -12, 0.8], ['riva', -100, -10, 0.3], ['molo', -128, 0, -1.57], ['canal', -40, -118, -1.2], ['market', -58, -127, 2.2], ['oldtown_up', 30, 62, 3.0], ['pawnshop', 17, 90.5, 0], ['arch', 40, 108, -0.9], ['oldtown_alley', 52, 80, 1.6]];
+const spots = [['cafe_out', 128, -94, 3.14], ['acquedotto', 146, -95, 1.4], ['acquedotto_w', 128, -96, 1.57], ['corso', 70, -47, -1.57], ['corso_east', 20, -47, 1.57], ['piazza', -30, 6, -1.4], ['piazza_fountain', -52, -12, 0.8], ['riva', -100, -10, 0.3], ['molo', -128, 0, -1.57], ['canal', -40, -118, -1.2], ['market', -58, -127, 2.2], ['oldtown_up', 30, 62, 3.0], ['pawnshop', 17, 90.5, 0], ['arch', 40, 108, -0.9], ['oldtown_alley', 52, 80, 1.6], ['cafe_hall', 129, -104, 0.1], ['specchi', -34, -29, 2.9], ['band', -56, 34, 0.1], ['wedding', -9, -124, -0.6], ['fish', -78, -107, 2.9], ['osmiza', 66, 89.6, 0.2], ['cranes', -103, 40, 0.5], ['borsa', 30, -58, 0.4], ['corso_mid', 90, -48, 1.57]];
 for (const [name, x, z, yaw] of spots) { await page.evaluate(([x, z, yaw]) => { const G = window.TT.G; G.player.x = x; G.player.z = z; G.player.yaw = yaw; G.cam.yaw = yaw; G.cam.pitch = 0.22; }, [x, z, yaw]); await wait(1100); await shot(name); }
 // the cast, each from the front
 for (const id of ['joyce', 'svevo', 'isabel', 'zanetti', 'police', 'docker', 'marija', 'tonin']) {

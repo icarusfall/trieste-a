@@ -36,14 +36,14 @@ export function mat(color, o = {}) {
 /** Make a material flutter in the wind. mode 0: free edge at uv.x=1 (flags); 1: free edge at uv.y=0 (hanging cloth). */
 export function flutter(m, amp = 0.35, freq = 7, mode = 0) {
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind;
-    sh.vertexShader = 'uniform float uTime; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; sh.uniforms.uAmp = { value: amp }; sh.uniforms.uFreq = { value: freq }; // values, not constants: all cloth shares one program
+    sh.vertexShader = 'uniform float uTime, uWind, uAmp, uFreq;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
        float fw = ${mode === 0 ? 'uv.x' : '(1.0-uv.y)'};
        float ph = position.x*1.7 + position.y*1.3 + position.z*1.1;
-       transformed += normal * (sin(ph*2.0 - uTime*${freq.toFixed(1)}) + 0.5*sin(ph*4.3 - uTime*${(freq * 1.7).toFixed(1)})) * ${amp.toFixed(3)} * fw * (0.25 + uWind);`);
+       transformed += normal * (sin(ph*2.0 - uTime*uFreq) + 0.5*sin(ph*4.3 - uTime*uFreq*1.7)) * uAmp * fw * (0.25 + uWind);`);
   };
-  m.customProgramCacheKey = () => 'fl' + amp + '_' + freq + '_' + mode;
+  m.customProgramCacheKey = () => 'fl' + mode;
   m.side = THREE.DoubleSide;
   return m;
 }
@@ -63,11 +63,12 @@ export class Renderer {
     this.rtColor = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
     this.rtColor.depthTexture = new THREE.DepthTexture(4, 4); this.rtColor.depthTexture.type = THREE.UnsignedIntType;
     this.rtNormal = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true });
+    this.rtNormal.depthTexture = new THREE.DepthTexture(4, 4); this.rtNormal.depthTexture.type = THREE.UnsignedIntType;
     this.rtNormal.texture.minFilter = this.rtNormal.texture.magFilter = THREE.NearestFilter;
     this.post = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: {
-        tColor: { value: this.rtColor.texture }, tDepth: { value: this.rtColor.depthTexture }, tNormal: { value: this.rtNormal.texture },
+        tColor: { value: this.rtColor.texture }, tDepth: { value: this.rtColor.depthTexture }, tNormal: { value: this.rtNormal.texture }, tDepthN: { value: this.rtNormal.depthTexture },
         uRes: { value: new THREE.Vector2(4, 4) }, uNear: { value: 0.4 }, uFar: { value: 900 }, uTime: U.time,
         uInk: { value: 0 }, uFade: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uGust: U.wind, uZoom: { value: 0 },
         uFocus: { value: new THREE.Vector2(0.5, 0.5) },
@@ -148,6 +149,7 @@ export class Renderer {
   warm(focus) {
     const cull = [], vis = [];
     this.scene.traverse((o) => { if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } if (!o.visible) { vis.push(o); o.visible = true; } });
+    this.r.setRenderTarget(this.rtColor); this.r.compile(this.scene, this.camera); // start every compile before waiting for any
     this.render(focus); for (const o of cull) o.frustumCulled = true; for (const o of vis) o.visible = false;
   }
   render(focus) {
@@ -162,10 +164,10 @@ export class Renderer {
     r.setRenderTarget(this.rtColor); r.render(this.scene, cam);
     // normals for ink contours: layer 0 only, no shadows
     const sm = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
-    cam.layers.disable(1); this.scene.overrideMaterial = this.normalMat;
+    cam.layers.disable(1); this.scene.overrideMaterial = this.normalMat; this.scene.matrixWorldAutoUpdate = false; // nothing has moved since the colour pass
     const bg = this.scene.background; this.scene.background = null;
     r.setRenderTarget(this.rtNormal); r.setClearColor(0x8080ff, 1); r.clear(); r.render(this.scene, cam);
-    this.scene.overrideMaterial = null; cam.layers.enable(1); this.scene.background = bg; r.shadowMap.autoUpdate = sm;
+    this.scene.overrideMaterial = null; cam.layers.enable(1); this.scene.matrixWorldAutoUpdate = true; this.scene.background = bg; r.shadowMap.autoUpdate = sm;
     r.setRenderTarget(null);
     r.render(this.postScene, this.postCam);
   }
@@ -204,7 +206,7 @@ void main(){
 
 const POST_FRAG = /* glsl */`
 precision highp float;
-uniform sampler2D tColor, tDepth, tNormal; uniform vec2 uRes, uFocus; uniform float uNear, uFar, uTime, uInk, uFade, uGust, uZoom; uniform vec3 uTint;
+uniform sampler2D tColor, tDepth, tNormal, tDepthN; uniform vec2 uRes, uFocus; uniform float uNear, uFar, uTime, uInk, uFade, uGust, uZoom; uniform vec3 uTint;
 varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -233,6 +235,7 @@ void main(){
   vec3 nA = N(u2+vec2(-o.x,-o.y)), nB = N(u2+vec2(o.x,o.y)), nC = N(u2+vec2(-o.x,o.y)), nE = N(u2+vec2(o.x,-o.y));
   float ne = (1.-dot(nA,nB)) + (1.-dot(nC,nE));
   float eN = smoothstep(0.35, 0.75, ne);
+  eN *= 1.0 - step(0.02*d0 + 0.05, lin(texture2D(tDepthN, u2).x) - d0); // cloth is not in the normals pass: do not ink the street behind it onto the washing
   float edge = max(eD, eN);
   edge *= 1.0 - 0.75*smoothstep(160., 380., d0);
   // colour, with a whisker of litho misregistration on the red stone

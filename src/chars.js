@@ -6,14 +6,14 @@ import { mat, PAL } from './render.js';
 import { clamp, lerp, damp, TAU } from './util.js';
 
 let charMat, ghostMat;
-function cm() { if (!charMat) { charMat = mat('#ffffff', { nocache: true }); charMat.vertexColors = true; } return charMat; }
+export function cm() { if (!charMat) { charMat = mat('#ffffff', { nocache: true }); charMat.vertexColors = true; } return charMat; }
 function gm() { if (!ghostMat) { ghostMat = mat('#ffffff', { nocache: true, transparent: true, opacity: 0.8, emissive: '#7fd0c8', emissiveIntensity: 0.35 }); ghostMat.vertexColors = true; } return ghostMat; }
 
 /** Accumulates coloured primitives and bakes them into one mesh per bone. */
-class Part {
+export class Part {
   constructor() { this.g = []; }
   add(geo, color) {
-    const g = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    const g = geo; const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     this.g.push(g); return this;
@@ -46,11 +46,14 @@ export function makeHat(kind, col = PAL.ink, band = PAL.vermilion) {
   } else if (kind === 'saturno') { p.cyl(PAL.ink, 0.4, 0.4, 0.025, 0, 0.02, 0, 18).sph(PAL.ink, 0.17, 0, 0.04, 0, 1, 0.75, 1); }
   else if (kind === 'kepi') { p.cyl(col, 0.16, 0.18, 0.16, 0, 0.09, 0, 12).box(PAL.ink, 0.22, 0.02, 0.12, 0, 0.01, 0.2).cyl(PAL.gold, 0.185, 0.185, 0.03, 0, 0.03, 0, 12); }
   else if (kind === 'sailor') { p.cyl(PAL.white, 0.2, 0.24, 0.06, 0, 0.08, 0, 14).cyl(PAL.navy, 0.2, 0.2, 0.06, 0, 0.03, 0, 14); }
+  else if (kind === 'fez') { p.cyl('#8c3a34', 0.17, 0.13, 0.2, 0, 0.1, 0, 12).cyl(PAL.ink, 0.012, 0.012, 0.14, 0.1, 0.17, 0, 5, 0, 0.5); }
+  else if (kind === 'scarf') { p.sph(col, 0.222, 0, -0.1, -0.07, 1.04, 1.02, 1).cone(col, 0.1, 0.22, 0, -0.3, -0.2, -2.6); }
+  else if (kind === 'nun') { p.sph(PAL.white, 0.215, 0, -0.115, -0.045, 1.04, 1.05, 1).sph(PAL.ink, 0.235, 0, -0.08, -0.085, 1.06, 1.05, 1).lathe(PAL.white, [[0.24, -0.42], [0.14, -0.3]], 12); for (const sd of [-1, 1]) p.box(PAL.white, 0.34, 0.03, 0.26, sd * 0.24, 0.1, -0.02, 0, 0, sd * 0.45); }
   const m = p.mesh(); m.userData.hatKind = kind; return m;
 }
 
 // ---- character definitions ----------------------------------------------------------------------------------
-const D = (o) => Object.assign({
+export const D = (o) => Object.assign({
   h: 1, legLen: 0.86, legR: 0.075, torsoLen: 0.56, shoulder: 0.2, armLen: 0.62, armR: 0.055, headR: 0.2, hipW: 0.1,
   skin: PAL.skin, top: PAL.navy, bottom: PAL.ink, shoes: PAL.ink, hair: PAL.darkBrown,
   stride: 0.72, bounce: 0.035, sway: 0.04, arm: 0.6, knee: 0.9, legSwing: 0.55, lean: 0.04, speed: 1.5, radius: 0.34,
@@ -168,11 +171,18 @@ export class Rig {
       p.lathe(d.top, [[0.14, 0], [0.17, T * 0.4], [0.22, T * 0.82], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.8);
       p.sph(PAL.cream, 0.15, 0, T * 0.3, 0.2, 1.2, 0.8, 0.8); // muff
       hp.lathe(d.bottom, [[0.17, 0.05], [0.24, -0.25], [0.2, -0.7], [0.24, -0.8], [0, -0.8]], 12); // the hobble skirt
-    } else if (b === 'priest') {
+    } else if (b === 'woman') { // a working skirt and an apron
+      p.lathe(d.top, [[0.17, 0], [0.2, T * 0.4], [d.shoulder + 0.03, T * 0.82], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.82);
+      hp.lathe(d.bottom, [[0.2, 0.06], [0.32, -0.22], [0.42, -0.66], [0.44, -0.8], [0, -0.8]], 14).box(d.apron || PAL.cream, 0.3, 0.58, 0.02, 0, -0.38, 0.375, -0.29);
+    } else if (b === 'kidgirl') {
+      p.lathe(d.top, [[0.15, -0.02], [0.18, T * 0.5], [0.19, T * 0.82], [0.09, T], [0, T]], 10, 1, 0.8).box(PAL.teal, 0.2, 0.05, 0.03, 0, T * 0.84, 0.15);
+      hp.lathe(d.bottom, [[0.16, 0.05], [0.28, -0.2], [0.34, -0.42], [0, -0.42]], 12);
+    } else if (b === 'priest' || b === 'nun') {
       p.lathe(d.top, [[0.2, 0], [0.22, T * 0.5], [0.24, T * 0.84], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.8).box(PAL.white, 0.1, 0.04, 0.03, 0, T * 0.98, 0.1);
       hp.lathe(d.bottom, [[0.2, 0.05], [0.26, -0.3], [0.34, -0.8], [0, -0.8]], 12);
     } else { // gent
       p.lathe(d.top, [[0.2, -0.3], [0.21, 0], [0.2, T * 0.45], [0.25, T * 0.86], [0.1, T + 0.02], [0, T + 0.02]], 10, 1, 0.75);
+      if (d.stout) p.sph(d.top, 0.3, 0, T * 0.35, 0.06, 1, 1, 1).torus(PAL.gold, 0.08, 0.012, 0.06, T * 0.42, 0.34, 0, 0, Math.PI);
       p.box(PAL.white, 0.08, 0.16, 0.04, 0, T * 0.8, 0.13);
       hp.sph(d.bottom, 0.17, 0, 0, 0, 1.1, 0.7, 0.9);
     }
@@ -288,7 +298,8 @@ export class Rig {
       const g = Math.abs(Math.sin(ph * 0.5)); hipY = this.hipY + g * d.bounce * 1.6 * A; aLx = -2.7 + Math.sin(t * 7) * 0.25; aLz = 0.25; fLx = -0.3; tx = 0.18 * A; lLx = s * 1.0 * A; lRx = Math.sin(ph - 0.9) * -0.9 * A;
     } else if (b === 'neda') {
       tx = 0.08 * A + (o.windS || 0) * 0.1; aLz = 0.14; aRz = -0.14; this.hipMesh.rotation.z = s * 0.05 * A; this.hipMesh.rotation.x = -(o.windLocal?.z || 0) * 0.14 - A * 0.08;
-    } else if (b === 'lady') { lLx *= 0.35; lRx *= 0.35; aLx = -0.7; aRx = -0.7; aLz = -0.45; aRz = 0.45; fLx = -1.3; fRx = -1.3; this.hipMesh.rotation.z = s * 0.05 * A; }
+    } else if (b === 'woman' || b === 'nun') { lLx *= 0.4; lRx *= 0.4; this.hipMesh.rotation.z = s * 0.06 * A; }
+    else if (b === 'lady') { lLx *= 0.35; lRx *= 0.35; aLx = -0.7; aRx = -0.7; aLz = -0.45; aRz = 0.45; fLx = -1.3; fRx = -1.3; this.hipMesh.rotation.z = s * 0.05 * A; }
     // ---- modes ----
     if (mode === 'carry') { aLx = -0.75; aRx = -0.75; aLz = -0.32; aRz = 0.32; fLx = -1.05; fRx = -1.05; tx = -0.16 + s * 0.03; tz *= 1.8; hipY -= 0.05; sLx += 0.25; sRx += 0.25; lLx = lLx * 0.6 - 0.12; lRx = lRx * 0.6 - 0.12; }
     if (mode === 'brace') { hipY -= 0.2; lLx = -0.7; lRx = 0.5; sLx = 0.9; sRx = 0.5; tx = 0.5; aLx = -2.3; aLz = -0.3; fLx = -1.5; aRx = -0.4; hx = -0.3; lLz = -0.15; lRz = 0.15; }

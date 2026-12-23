@@ -7,6 +7,7 @@ import { Wind } from './wind.js';
 import { Lexicon } from './language.js';
 import { Gossip, NPC_LANG, NAMES, TOPICS, CONFRONT } from './gossip.js';
 import { People } from './npc.js';
+import { Life } from './life.js';
 import { Dialogue } from './dialogue.js';
 import { talkNode, SIGNS, objective } from './story.js';
 import { UI, settings } from './ui.js';
@@ -42,7 +43,7 @@ export class Game {
     this.fire = this.buildFire();
     this.dialogue = new Dialogue(this); this.ui = new UI(this); this.people = new People(this); this.page = new Page(this);
     this.people.list.forEach((n, i) => { if (n.named) return; const b = n.def.build; NAMES[n.id] = b === 'lady' ? 'A lady' : b === 'priest' ? 'A priest' : n.def.hat === 'sailor' ? 'A sailor' : n.def.hat === 'kepi' ? 'A lieutenant' : 'A gentleman'; n.lang = ['it', 'de', 'sl'][i % 3]; this.people.by[n.id] = n; this.audio.alias[n.id] = b === 'lady' ? 'marija' : b === 'priest' ? 'docker' : n.def.hat === 'kepi' ? 'police' : 'svevo'; });
-    this.readSaves(); this.applySettings(); this.resetWorld();
+    this.readSaves(); this.applySettings(); this.resetWorld(); this.life = new Life(this);
     this.day = 0; this.R.setDaylight(0); this.toninT = 12; this.clackT = 0;
     document.getElementById('boot').style.display = 'none';
     this.toTitle();
@@ -249,7 +250,7 @@ export class Game {
     if (mode === 'play' || mode === 'talk') S.t += dt;
     this.wind.update(dt); this.city.update(U.time.value, dt, this.wind.strength);
     if (mode === 'play') this.updatePlayer(dt); else this.idlePlayer(dt);
-    this.people.update(dt, this.wind);
+    this.people.update(dt, this.wind); this.life.update(dt);
     this.wind.updateLoose(dt, mode === 'play' ? this.player : null, (e, L) => this.looseEvent(e, L));
     if (mode === 'talk') { this.dialogue.update(dt); ui.dialogueKeys(); }
     if (mode === 'play') { this.triggers(dt); this.interact(); }

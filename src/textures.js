@@ -40,6 +40,20 @@ class Pen {
   }
 }
 
+/** What the shop is selling, in silhouette. */
+function wares(ctx, x, base, w, h, k, a, b) {
+  const n = 6, u = w / n; ctx.fillStyle = a; ctx.fillRect(x, base - 7, w, 7); const shelf = base - h * 0.5; if (k % 5 !== 1) ctx.fillRect(x, shelf, w, 4);
+  const blob = (cx, cy, rx, ry) => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); };
+  for (let i = 0; i < n; i++) for (let l = 0; l < 2; l++) {
+    const cx = x + (i + 0.5) * u, y = l ? shelf : base - 7; ctx.fillStyle = (i + l) % 3 ? a : b;
+    if (k % 5 === 0) { const t = 22 + ((i * 7 + l * 5) % 4) * 5; ctx.fillRect(cx - 6, y - t, 12, t); ctx.fillRect(cx - 2.5, y - t - 9, 5, 10); } // bottles
+    else if (k % 5 === 1) { if (l || i % 2) continue; ctx.fillRect(cx + u / 2 - 2, y - 30, 4, 30); ctx.beginPath(); ctx.moveTo(cx + u / 2 - 17, y - 76); ctx.lineTo(cx + u / 2 + 17, y - 76); ctx.lineTo(cx + u / 2 + 8, y - 50); ctx.lineTo(cx + u / 2 + 20, y - 16); ctx.lineTo(cx + u / 2 - 20, y - 16); ctx.lineTo(cx + u / 2 - 8, y - 50); ctx.fill(); blob(cx + u / 2, y - 83, 5, 6); } // dressmaker's dummies
+    else if (k % 5 === 2) { blob(cx, y - 12, 12, 2.6); ctx.fillRect(cx - 7, y - 25, 14, 12); ctx.fillRect(cx - 1, y - 11, 2, 11); } // hats on stands
+    else if (k % 5 === 3) { if ((i + l) % 2) blob(cx, y - 13, 10, 12); else { ctx.fillRect(cx - 10, y - 20, 20, 20); ctx.beginPath(); ctx.moveTo(cx - 13, y - 20); ctx.lineTo(cx, y - 34); ctx.lineTo(cx + 13, y - 20); ctx.fill(); } } // clocks and vases
+    else { for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j + l) % 2 ? a : b; ctx.fillRect(cx - 11 + j * 7.5, y - 24 - ((i * 3 + j * 5) % 9), 6, 24 + ((i * 3 + j * 5) % 9)); } } // books
+  }
+}
+
 /** Two bays of a façade. Returns {tex, height (m), bayW (m)}. */
 const facadeCache = new Map();
 export function facade(style, floors, wall, seed = 1, opts = {}) {
@@ -87,7 +101,7 @@ export function facade(style, floors, wall, seed = 1, opts = {}) {
       // shop front or doorway with fanlight
       const aw = 2.5 * SX, ah = 4.1 * S, wood = b === 0 ? PAL.darkBrown : shade(shutter, 0.8);
       p.rect(cx - aw / 2, H - ah, aw, ah, wood, 4);
-      p.rect(cx - aw / 2 + 12, H - ah + 0.9 * S, aw - 24, ah - 0.9 * S - 0.7 * S, b === 0 ? '#2c3c4a' : '#e0b860', 3);
+      p.rect(cx - aw / 2 + 12, H - ah + 0.9 * S, aw - 24, ah - 0.9 * S - 0.7 * S, b === 0 ? '#2c3c4a' : '#e0b860', 3); wares(ctx, cx - aw / 2 + 14, H - 0.7 * S, aw - 28, ah - 1.6 * S, seed + b * 2 + (style === 'teresian' ? 1 : 0), b === 0 ? '#51677a' : '#6a4a26', b === 0 ? '#6f8791' : '#a8702c');
       ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(cx - aw / 2 + 20, H - 0.9 * S); ctx.lineTo(cx - aw / 2 + 60, H - 0.9 * S); ctx.lineTo(cx + 10, H - ah + 1.0 * S); ctx.lineTo(cx - 30, H - ah + 1.0 * S); ctx.fill();
       p.line(cx, H - ah + 0.9 * S, cx, H - 0.7 * S, 2.5);
       p.rect(cx - aw / 2 + 12, H - ah + 10, aw - 24, 0.9 * S - 18, '#3b4f5c', 2.5);
@@ -127,6 +141,10 @@ export function facade(style, floors, wall, seed = 1, opts = {}) {
       // sill and head
       p.rect(wx - 16, sill + jy + 6, ww + 32, 0.16 * S, trim, 2.5);
       ctx.fillStyle = shadowCol; ctx.fillRect(wx - 12, sill + jy + 8 + 0.16 * S, ww + 24, 7);
+      if (!closed && (style === 'oldtown' || style === 'teresian') && (f * 2 + b + seed) % 3 === 0) { // a window box, or the cat
+        const by = sill + jy + 6; if ((f + seed) % 2) { ctx.fillStyle = PAL.terracotta; ctx.fillRect(wx - 4, by - 11, ww + 8, 12); for (let i = 0; i < 7; i++) { ctx.fillStyle = PAL.green; ctx.beginPath(); ctx.arc(wx + (i * ww) / 6, by - 15, 8, 0, 7); ctx.fill(); } for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? PAL.rose : PAL.cream; ctx.beginPath(); ctx.arc(wx + 6 + (i * ww) / 6, by - 19, 3.6, 0, 7); ctx.fill(); } }
+        else { ctx.fillStyle = PAL.ink; ctx.beginPath(); ctx.ellipse(wx + ww * 0.7, by - 10, 9, 13, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(wx + ww * 0.7, by - 27, 7, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(wx + ww * 0.7 - 7, by - 28); ctx.lineTo(wx + ww * 0.7 - 6, by - 38); ctx.lineTo(wx + ww * 0.7, by - 32); ctx.lineTo(wx + ww * 0.7 + 6, by - 38); ctx.lineTo(wx + ww * 0.7 + 7, by - 28); ctx.fill(); }
+      }
       if (style === 'eclectic' || style === 'palazzo') {
         const py = wy - 12;
         if ((f + b) % 2 === 0) p.poly([[wx - 18, py], [wx + ww + 18, py], [cx + jx, py - 0.55 * S]], trim, 3);
@@ -249,6 +267,17 @@ export function poster(kind) {
     ctx.fillStyle = PAL.cream; ctx.beginPath(); ctx.moveTo(40, 250); ctx.lineTo(128, 130); ctx.lineTo(216, 250); ctx.fill();
     ctx.fillStyle = PAL.vermilion; ctx.beginPath(); ctx.arc(128, 130, 22, 0, 7); ctx.fill();
     T('CINEMATOGRAFO', 50, 30, PAL.yellow); T('Tutto si muove!', 300, 34, PAL.cream); T('anche senza bora', 344, 22, PAL.vermilion);
+  } else if (kind === 'circo') {
+    ctx.fillStyle = PAL.teal; ctx.fillRect(0, 0, W, H); ctx.fillStyle = PAL.yellow; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; ctx.beginPath(); ctx.moveTo(128, 190); ctx.lineTo(128 + Math.cos(a) * 260, 190 + Math.sin(a) * 260); ctx.lineTo(128 + Math.cos(a + 0.26) * 260, 190 + Math.sin(a + 0.26) * 260); ctx.fill(); }
+    ctx.fillStyle = PAL.ink; ctx.beginPath(); ctx.arc(150, 150, 17, 0, 7); ctx.fill(); ctx.lineWidth = 17; ctx.strokeStyle = PAL.ink; ctx.beginPath(); ctx.moveTo(142, 168); ctx.lineTo(108, 215); ctx.lineTo(60, 232); ctx.moveTo(108, 215); ctx.lineTo(78, 262); ctx.moveTo(138, 176); ctx.lineTo(196, 170); ctx.moveTo(134, 180); ctx.lineTo(92, 158); ctx.stroke();
+    ctx.fillStyle = PAL.cream; ctx.fillRect(0, 0, W, 78); ctx.fillRect(0, 300, W, 84); T('GRAN CIRCO', 42, 40, PAL.ink); T('ACROBATI', 326, 36, PAL.teal); T('(non tutti volontari)', 358, 20, PAL.ink);
+  } else if (kind === 'ombrelli') {
+    ctx.fillStyle = PAL.paleYellow; ctx.fillRect(0, 0, W, H); ctx.fillStyle = PAL.green; ctx.beginPath(); ctx.moveTo(40, 130); ctx.quadraticCurveTo(128, 250, 216, 110); ctx.quadraticCurveTo(170, 160, 128, 150); ctx.quadraticCurveTo(84, 168, 40, 130); ctx.fill();
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(128, 120); ctx.lineTo(128, 272); ctx.quadraticCurveTo(128, 292, 106, 284); ctx.stroke();
+    T('OMBRELLI', 46, 48, PAL.green); T('MORPURGO', 80, 24, PAL.ink); T('garantiti', 318, 34, PAL.ink); T('fino alla porta', 352, 24, PAL.green);
+  } else if (kind === 'sapone') {
+    ctx.fillStyle = '#d9a08e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = PAL.cream; for (const [x, y, r] of [[80, 150, 40], [168, 130, 28], [150, 210, 50], [70, 240, 24], [200, 200, 18]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4; ctx.stroke(); }
+    T('SAPONE', 46, 54, PAL.ink); T('ISTRIA', 306, 52, PAL.cream); T('lava anche i peccati', 350, 21, PAL.ink);
   } else { // kaiser notice
     ctx.fillStyle = PAL.cream; ctx.fillRect(0, 0, W, H); p.rect(8, 8, W - 16, H - 16, null, 4);
     ctx.fillStyle = PAL.ink; ctx.fillRect(96, 40, 64, 50); ctx.fillStyle = PAL.yellow; ctx.fillRect(96, 65, 64, 25);

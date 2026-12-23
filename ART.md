@@ -28,6 +28,11 @@ Low-poly 3D uses few polygons and lets lighting do the rest, so it could be anyw
 | Marija | A basket on a triangle | Everything moves except the basket |
 | Tonin | A cap and a newspaper | Bounces |
 
+## The crowd
+Background people are drawn as types, the way a poster draws a crowd: a hat, a coat and one prop each. Top hats, boaters, fezzes, headscarves and a nun's winged cornette make them readable at forty metres. They wear teal, plum, ochre, sage and black. The few red things around them are flags, sails, posters and washing, and no passer-by wears a vermilion skirt.
+
+Shop windows show their trade in silhouette: bottles, hats, clocks, books, dressmaker's dummies. Each scene has one joke that works in still air and a better one in a gust.
+
 ## The change of style
 Joyce's account abandons colour, depth and the third dimension. It is type on paper, with red for doubt and blue pencil for Neda's notes in Cyrillic. It is the opposite of the poster on every count except that both are printed.
 

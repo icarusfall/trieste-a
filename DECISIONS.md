@@ -19,11 +19,18 @@ The brief said to ask nothing and record the important choices. These are they.
 - **The returning lie:** the cursed-typewriter story comes back from Zanetti or Joyce.
 - **Style shift:** when Joyce explains what happened, the world turns to ink on paper and becomes a side-scroller along his own typed sentences. Your place in the world is kept and nothing is loaded.
 
+## The living city (round 2)
+- **Scenery with habits, not more characters.** About 40 strollers and some 70 small scenes run only near the player. The story never needs them, they are never saved, and they cannot be talked to, so they cannot break a playthrough.
+- **Everything answers to the wind.** The same gust that knocks Neda over lifts the man with the umbrella, stretches men out from the lamp-posts, flies the dog on its lead and blows the tram backwards.
+- **The tram and the goods train give way.** They stop for the player and can never hurt or trap her. The train goes at walking pace behind a man with a flag.
+- **Figures are baked.** Each background person is the full character rig, posed and frozen into one mesh, with a six-frame walk shared by everyone of that kind.
+- **Cloth is left out of the contour pass**, so the shader compares two depth images to avoid inking the street behind onto the washing.
+
 ## Solutions and endings
 - Three ways to the machine: pay with the ticket, frighten Zanetti by rumour, or have Lady Burton haunt him, for which she wants the chapter to burn.
 - **Ending A, The Artist:** at least four of seven pages arrive and are not burned. **Ending B, The Typist:** they do not, and Neda types while Joyce dictates.
 
 ## Working notes
 - Build: `npm install`, `node tools/build.mjs`. Serve: `node tools/serve.mjs 8123`. Music: `node tools/music.mjs`.
-- Tests: `tests/playthrough.mjs A|B`, `tests/features.mjs`, `tests/perf.mjs`, `tests/load.mjs`, `tests/tour.mjs`. All use a visible Chromium on the real GPU, placed off-screen.
+- Tests: `tests/playthrough.mjs A|B`, `tests/features.mjs`, `tests/perf.mjs`, `tests/load.mjs`, `tests/city.mjs` (can every place still be reached), `tests/tour.mjs`, `tests/gags.mjs` (portraits of the background). All use a visible Chromium on the real GPU, placed off-screen.
 - The autopilot plays through the normal input layer. It picks dialogue and walks; it does not set flags or move the player directly. `vercel.json` is unchanged.

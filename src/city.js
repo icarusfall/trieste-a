@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mat, flutter, PAL, U } from './render.js';
 import * as TX from './textures.js';
 import { mulberry32, clamp, smooth, lerp } from './util.js';
+import { dress } from './dress.js';
 
 export const WIND_DIR = { x: -0.957, z: 0.29 }; // the bora blows from the ENE, down off the Karst and out to sea
 export const BOUNDS = { x0: -204, x1: 166, z0: -172, z1: 154 };
@@ -18,7 +19,7 @@ export function groundY(x, z) {
 // ---- layout -------------------------------------------------------------------------------------------------
 const Y = PAL.yellow, PY = PAL.paleYellow, R = PAL.rose, SG = PAL.sage, CR = PAL.cream, OC = PAL.ochre, SL = '#b9c6c4', PK = '#e6b7a0', ST = '#e4dcc6';
 // [id, x0, x1, z0, z1, floors, style, wall, opts]
-const BLOCKS = [
+export const BLOCKS = [
   ['municipio', -14, 10, -34, 34, 3, 'palazzo', ST, { roof: 'flat' }],
   ['governo', -92, -52, -66, -40, 3, 'palazzo', CR, { roof: 'flat', mosaic: true }],
   ['stratti', -44, -20, -66, -40, 4, 'eclectic', PY],
@@ -80,7 +81,7 @@ export class City {
     this.dyn = []; // animated things: {update(t,dt,wind)}
     this.signs = []; // readable signs {x,z,id}
     this.ropes = []; // rope segments {x0,z0,x1,z1}
-    this.batches = new Map();
+    this.batches = new Map(); this.chimneys = []; this.swing = [];
     this.rng = mulberry32(1912);
   }
   add(material, geo) {
@@ -124,7 +125,7 @@ export class City {
     for (const b of BLOCKS) this.buildBlock(b);
     for (const e of EXTRA) this.collider(e[0], e[1], e[2], e[3], e[4], e[5]);
     this.buildMunicipio(); this.buildChurch(); this.buildBorsa(); this.buildArch(); this.buildFountains(); this.buildBridges();
-    this.buildCafe(); this.buildPawnshop(); this.buildHarbour(); this.buildStreetLife(); this.buildSkyline();
+    this.buildCafe(); this.buildPawnshop(); this.buildHarbour(); this.buildStreetLife(); this.buildSkyline(); dress(this);
     // merge
     for (const [material, geos] of this.batches) {
       const g = mergeGeometries(geos, false);
@@ -218,7 +219,7 @@ export class City {
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.computeVertexNormals();
       this.add(this.M.roof, g);
       const nch = 1 + Math.floor(this.rng() * 3);
-      for (let i = 0; i < nch; i++) { const cx = lerp(bx0, bx1, this.rng()), cz = lerp(bz0, bz1, this.rng()); this.box(this.M.stone, cx, yb + 0.8, cz, 0.9, 2.2, 0.9); this.box(this.M.dark, cx, yb + 2.0, cz, 1.1, 0.25, 1.1); }
+      for (let i = 0; i < nch; i++) { const cx = lerp(bx0, bx1, this.rng()), cz = lerp(bz0, bz1, this.rng()); this.box(this.M.stone, cx, yb + 0.8, cz, 0.9, 2.2, 0.9); this.box(this.M.dark, cx, yb + 2.0, cz, 1.1, 0.25, 1.1); this.chimneys.push([cx, yb + 2.4, cz]); }
     }
     if (o.mosaic) { const mm = mat('#ffffff', { map: TX.mosaic() }); this.wall(mm, x0, z1 + 0.06, x1, z1 + 0.06, y1 - 3.4, y1 - 1.5, 6); }
     if (!cafe) this.collider(x0, x1, z0, z1, f.height + (o.hill || 0), 'solid');
